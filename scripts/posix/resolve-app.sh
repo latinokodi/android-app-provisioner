@@ -22,7 +22,6 @@
 # value scalars, and one level of nested map under `urls:`.
 
 set -euo pipefail
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REGISTRY="$SCRIPT_DIR/../../reference/registry/apps.yaml"
 TIMEOUT="${TIMEOUT:-25}"
@@ -110,6 +109,7 @@ github_repo() {
     printf '%s' "$gh"
 }
 
+# shellcheck disable=SC2034  # RESOLVED_* form the vendor-recipe output contract
 resolve_github() {
     local app="$1" order="$2" repo
     repo="$(github_repo "$app")"
@@ -166,7 +166,7 @@ resolve_fdroid() {
 }
 
 resolve_kodi_mirror() {
-    local order="$1" arch map
+    local order="$1" arch
     arch=""
     for a in $(printf '%s' "$order" | tr ',' ' '); do
         case "$a" in
@@ -267,8 +267,11 @@ for app in $APPS; do
         else
             detail="pinned URL is dead; trying the vendor"
             prev_sha="$sha"
-            # 2. vendor recipe
-            RESOLVED_URL=""; RESOLVED_VERSION=""; RESOLVED_SOURCE=""; RESOLVED_SHA=""
+            # 2. vendor recipe. RESOLVED_* are the documented output contract of
+            # the resolve_* functions below; they are read back through those
+            # functions, so shellcheck cannot see the use from this scope.
+            RESOLVED_URL=""; RESOLVED_VERSION=""; RESOLVED_SOURCE=""   # RESOLVED_SHA is set by the resolve_* helpers
+
             channel="$(get_app_field "$app" channel)"
             recovered=1
             case "$channel" in
@@ -278,7 +281,8 @@ for app in $APPS; do
             esac
             if [ "$recovered" = "1" ] && [ -n "$RESOLVED_URL" ] && url_alive "$RESOLVED_URL"; then
                 url="$RESOLVED_URL"; ver="$RESOLVED_VERSION"; src="$RESOLVED_SOURCE"
-                sha="";            # a new release means a new hash
+                sha="$RESOLVED_SHA"
+                  # a new vendor release means the old pin's hash no longer applies
                 status=recovered
                 detail="pinned URL dead, vendor index gave a working replacement"
             else
@@ -298,6 +302,7 @@ for app in $APPS; do
         esac
         if [ "$recovered" = "1" ] && [ -n "$RESOLVED_URL" ] && url_alive "$RESOLVED_URL"; then
             url="$RESOLVED_URL"; ver="$RESOLVED_VERSION"; src="$RESOLVED_SOURCE"
+            sha="$RESOLVED_SHA"
             status=recovered
             detail="resolved from the vendor index"
         fi
@@ -308,7 +313,7 @@ for app in $APPS; do
         recovered) warn "$name  [$status]" ;;
         *)         err  "$name  [$status]" ;;
     esac
-    [ -n "$url" ] && { dim "  url     : $url"; dim "  abi     : $pinned_abi   version: ${ver:-?}"; }
+    [ -n "$url" ] && { dim "  url     : $url"; dim "  abi     : $pinned_abi   version: ${ver:-?}"; [ -n "$size" ] && dim "  size    : ${size} MB"; }
     if [ -n "$sha" ]; then dim "  sha256  : $sha"
     elif [ -n "$prev_sha" ]; then dim "  sha256  : (pin abandoned: $prev_sha)"
     else dim "  sha256  : (unknown - verify after download)"; fi

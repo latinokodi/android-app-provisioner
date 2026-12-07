@@ -178,7 +178,7 @@ while IFS= read -r app; do
     while [ "$i" -le "$n" ]; do
         line="$(step_at "$app" "$i" || true)"
         [ -n "$line" ] || break
-        IFS='|' read -r step kind what how why check expect <<< "$line"
+        IFS='|' read -r _step kind what how why check expect <<< "$line"
 
         [ -n "$ONLY" ] && [ "$kind" != "$ONLY" ] && { i=$((i + 1)); continue; }
 

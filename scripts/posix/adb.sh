@@ -76,7 +76,7 @@ cmd_setup() {
     require curl
     require unzip
 
-    local os url tmp stage
+    local os url tmp
     os="$(detect_os)"
     url="${PLATFORM_TOOLS_URL/\{os\}/$os}"
 

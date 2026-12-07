@@ -90,12 +90,13 @@ main() {
     fi
 
     local bad=0 total=0
-    local pkg ver component start focus shot bytes renders detail
+    local pkg ver component start focus shot bytes renders
 
     for pkg in "$@"; do
         total=$((total + 1))
         printf '\n\033[36m=== %s ===\033[0m\n' "$pkg"
-        detail=""
+        # detail was reserved for a per-check explanation that is no longer produced;
+        # the check labels below already say what failed.
 
         # ---- 1. installed ---------------------------------------------------
         if ! ver="$(installed_version "$pkg")"; then

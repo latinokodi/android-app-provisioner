@@ -110,7 +110,7 @@ main() {
         FILE PACKAGE VERSION MIN TGT SIZE ABIS
     printf '%s\n' "------------------------------------------------------------------------------------------------------------------------------------------"
 
-    local f badging pkg ver label minsdk tgtsdk abis size gate_failed=0
+    local f badging pkg ver minsdk tgtsdk abis size gate_failed=0
     for f in "${files[@]}"; do
         badging="$("$aapt" dump badging "$f" 2>/dev/null || true)"
 

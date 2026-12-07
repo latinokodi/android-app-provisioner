@@ -47,7 +47,11 @@ main() {
     fi
 
     # Collect matches via shell globbing, shopt nullglob so no-match gives empty.
+    # SC2206 is wrong here: the word-splitting is the point - the glob is meant to
+    # expand to N files. nullglob makes a no-match yield an empty array, not a
+    # literal pattern, and the count check below catches that.
     shopt -s nullglob
+    # shellcheck disable=SC2206
     local apks=("$dir"/$pattern)
     shopt -u nullglob
     [ "${#apks[@]}" -gt 0 ] || die "no APKs matching '$pattern' in $dir"

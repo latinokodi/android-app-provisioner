@@ -1,5 +1,10 @@
 # Android App Provisioner Toolkit
 
+<img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android"> <img src="https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white" alt="Windows"> <img src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black" alt="Linux"> <img src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white" alt="PowerShell"> <img src="https://img.shields.io/badge/Bash-4EAA25?logo=gnubash&logoColor=white" alt="Bash"> <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT">
+
+> **En español:** este proyecto está documentado en castellano en
+> [`README.es.md`](README.es.md), pensado para quien no quiere leer tecnicismos.
+
 A reusable toolkit for provisioning any Android device with apps — phones,
 tablets, Android TV / Google TV boxes and TVs, Fire TV, and emulators — driven by
 Socratic intake questions instead of hardcoded answers.

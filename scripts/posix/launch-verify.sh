@@ -45,7 +45,7 @@ main() {
     crash_before="$("$adb" "${target[@]}" logcat -d -b crash -t 1 2>/dev/null || true)"
 
     local bad=0
-    local pkg resolve component start started crashed already
+    local pkg resolve component start started already
 
     for pkg in "$@"; do
         printf '\n\033[36m=== %s ===\033[0m\n' "$pkg"
@@ -86,9 +86,7 @@ main() {
 
         local crash_now
         crash_now="$("$adb" "${target[@]}" logcat -d -b crash -t 1 2>/dev/null || true)"
-        crashed=no
         if [ "$crash_now" != "$crash_before" ] && printf '%s' "$crash_now" | grep -q "$pkg"; then
-            crashed=yes
             err '  crash buffer: NEW ENTRY for this package'
             bad=$((bad + 1))
         else
