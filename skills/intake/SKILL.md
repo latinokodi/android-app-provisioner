@@ -104,9 +104,40 @@ https://btttr.cc/manifest.json
 ```
 
 Measured (2026-12): `community.betterposters` v1.0.0, `types: movie,series`,
-**6 catalogs** — `trakt-trending` (Trending Movies/Series), `trakt-popular`
-(Popular Movies/Series) and `bp-search` (BetterPosters). The manifest is 1 KB, so
-it does not hit Stremio's `Max descriptor size reached` limit.
+resources `catalog,meta`. The bare manifest declares **6 catalogs**, but only
+**4 become rows** — see below.
+
+### How many rows BetterPosters actually adds — read `extraRequired`
+
+A catalog with a required `extra` **cannot be rendered as a home row**: the client
+has no value to pass it, so it only appears when the user types a search. This is
+the difference between "declared" and "visible", and it is the first thing to check
+when a user says *"I installed BetterPosters and only see 4 rows"*.
+
+| Manifest | Declared | `extraRequired` | **Rows** |
+|---|---|---|---|
+| `https://btttr.cc/manifest.json` (bare) | 6 | 2 (`bp-search`) | **4** — Trending Movies/Series, Popular Movies/Series |
+| A configured token with **no** `upstreams` | 6 | 2 | **4** — same; it only carries the *style* |
+| A configured token **with** `upstreams` | 35 | 2 (`bp-search`) | **33** — the wrapped catalog's rows, re-decorated |
+
+The rule: **a token without `upstreams` decorates nothing, because BetterPosters
+has no catalogue of its own.** It is a poster decorator, not a source. Its config
+is `{"version":1,"upstreams":["<manifest of a catalog addon>"]}`. With an upstream
+it inherits that catalog's rows; without one it can only offer Trakt trending /
+popular plus a search box.
+
+Measured on a real configured token (2026-12): 35 declared catalogs, 33 rows —
+`tmdb-latest`, `tmdb-today` (Top 25 Movies/Series/Anime), `tmdb-coming`,
+`trakt-trending`, `trakt-popular`, `tmdb-top`, and 17 `mdblist-pub:*` lists.
+
+**Check before installing, and tell the user which they are getting:**
+
+```powershell
+$m = Invoke-RestMethod $manifestUrl -Headers @{ 'User-Agent' = 'Mozilla/5.0' }
+$declared = @($m.catalogs).Count
+$searchOnly = @($m.catalogs | Where-Object { @($_.extra | Where-Object { $_.isRequired }).Count -gt 0 }).Count
+"declared: $declared   rows: $($declared - $searchOnly)"
+```
 
 The URL above is the current public build. A user may also bring a **configured**
 manifest from `https://btttr.cc/configure` — a long `btttr.cc/<base64url>/manifest.json`

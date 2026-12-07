@@ -348,6 +348,8 @@ Criterios de aceptación medidos (2026-12-06):
 | `PGRST202 Could not find the function` | falta `Content-Type` | `E-NUVIO-RPC-NOT-FOUND` |
 | `Max descriptor size reached` | AIOMetadata con 109 catálogos | recortar a 26 |
 | `missing field 'types'` en Stremio | se empujó un resumen del manifest | descargar el manifest real |
+| **BetterPosters muestra 4 filas y no 6** | 2 catálogos son `bp-search` con `extraRequired`; **no es un fallo** | contarlos: declarado ≠ visible |
+| **BetterPosters no añade catálogo alguno** | el token no lleva `upstreams`: solo decora | configurar en `btttr.cc/configure` envolviendo un catálogo |
 | `42501 permission denied` en el código TV | falta la sesión del usuario | aprobar con su token |
 | Lo instalaste y el cliente no lo ve | solo se miró el `204` | §9, los tres niveles |
 | `VARIABLES.txt` de 0 bytes | `Set-Content` que falló en silencio | comprobar `.Length` |

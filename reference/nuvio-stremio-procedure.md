@@ -176,8 +176,28 @@ en Stremio) y no toca ni los streams ni los subtítulos.
 | id / nombre | `community.betterposters` / `BetterPosters` |
 | versión | `1.0.0` |
 | tipos | `movie`, `series` |
-| catálogos | **6**: `trakt-trending` (Movies/Series), `trakt-popular` (Movies/Series), `bp-search` (BetterPosters ×2) |
-| tamaño del manifest | **1 KB** — no roza el límite `Max descriptor size reached` de Stremio |
+| recursos | `catalog`, `meta` |
+| catálogos (manifest desnudo) | **6 declarados, 4 filas** |
+| catálogos (token con `upstreams`) | medido: **35 declarados, 33 filas** |
+| tamaño del manifest | 1 KB desnudo / 4,5 KB con upstream |
+
+**Declarado no es visible.** Un catálogo con `extraRequired` no puede pintarse como
+fila del home: el cliente no tiene valor que pasarle y solo aparece al buscar. Los
+dos `bp-search` son buscador, no fila. Por eso el manifest desnudo da **4 filas**, no
+6 — y por eso un usuario que cuenta catálogos piensa que falta algo.
+
+**Un token sin `upstreams` no aporta catálogo.** BetterPosters decora pósters; no
+tiene fuente propia. Su config es
+`{"version":1,"upstreams":["<manifest de un addon de catálogo>"]}`. Con upstream
+hereda esas filas y les cambia el arte; sin upstream solo puede ofrecer
+Trakt trending/popular y un buscador. Comprobarlo antes de instalar:
+
+```powershell
+$m = Invoke-RestMethod $manifestUrl -Headers @{ 'User-Agent' = 'Mozilla/5.0' }
+$declared   = @($m.catalogs).Count
+$searchOnly = @($m.catalogs | Where-Object { @($_.extra | Where-Object { $_.isRequired }).Count -gt 0 }).Count
+"declarado: $declared   filas: $($declared - $searchOnly)"
+```
 
 Es público y no necesita cuenta: **instalarlo no requiere preguntar por credenciales**.
 El configurador (`https://btttr.cc/configure`) genera además un manifest **por
