@@ -219,7 +219,7 @@ Cada pieza se lee solo cuando hace falta, no todas de golpe:
 | | |
 |---|---|
 | Aplicaciones registradas | 22 |
-| Comprobaciones automáticas | 32, sin necesidad de ningún aparato |
+| Comprobaciones automáticas | 34, sin necesidad de ningún aparato |
 | Enlaces verificados con huella digital | la totalidad |
 | Licencia | MIT |
 

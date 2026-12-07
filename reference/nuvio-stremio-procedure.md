@@ -26,6 +26,44 @@ completamente distinta:
 La consecuencia práctica: **Stremio es el caso difícil** porque guarda el manifiesto
 entero en el dispositivo y su caché no se invalida sola.
 
+> **Resultado medido en un despliegue limpio (2026-12, MuMu Player 12 / Android 12).**
+> Con ADB root disponible (`adb root` → `uid=0`, ver
+> [`platform-notes.md`](platform-notes.md) → *Emulators without root*), el camino que
+> funcionó fue **el de la nube en los dos clientes**, no la escritura a mano:
+>
+> | | Stremio | Nuvio |
+> |---|---|---|
+> | Escritura | `addonCollectionSet` (9 addons, AIOMetadata 1º) | `sync_push_addons` (2 addons, `sort_order` 0 y 1) |
+> | Login del cliente | UI `input text` sobre email/contraseña | código de TV `YV2-AZA` aprobado por RPC |
+> | Estado en disco | `core.xml` 193 B → 71 KB, 6 addons | `addon_preferences.preferences_pb` 0 → 997 B |
+>
+> **Stremio poda addons por su cuenta.** Tras el login, de 9 en la cuenta quedaron 6
+> en el dispositivo: desaparecieron YouTube, WatchHub y Public Domain Movies. No es un
+> fallo — la app sincroniza su propia lista de addons por defecto y descarta los que
+> considera vacíos. No lo "corrijas" reinyectando.
+>
+> **El parser de protobuf de Nuvio no hizo falta.** `sync_push_addons` + abrir la app
+> escribió el Proto DataStore por sí solo. Escribirlo a mano habría chocado con el CRC
+> final del fichero.
+
+---
+
+## 0.1 Inyectar sin depender de la UI: qué es automatizable
+
+| Paso | Automatizable | Cómo |
+|---|---|---|
+| Crear cuenta Stremio | sí | `POST api.strem.io/api/register`; sin confirmación de email |
+| Crear cuenta Nuvio | sí | `POST /auth/v1/signup` con la publishable key documentada |
+| Publicar addons (ambos) | sí | ver §1.1 y §2.4 |
+| Login de Stremio en el cliente | sí, frágil | `input tap` por coordenadas + `input text`; verificar por `core.xml` |
+| Login de Nuvio en el cliente | **mejor por código** | leer el `user_code` en pantalla y aprobarlo por RPC (§2.3) |
+| Confirmar resultado | sí | pull del store + captura; **nunca** fiarse del `200` de la API |
+
+La publishable key de Nuvio está **publicada en la documentación**, no solo en el
+bundle: `https://nuvio.tv/docs/server-api` → *Publishable key*. Buscarla en el
+bundle (`nuvio.tv/link` → chunks → JWT con `role:anon`) sigue funcionando, pero el
+sitio documentado es la fuente que no rota sin aviso.
+
 ---
 
 ## 1. Stremio

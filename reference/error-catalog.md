@@ -93,7 +93,38 @@ anything. `.\scripts\adb.ps1 -Action prop -Prop ro.product.model`
 
 ## Emulator and spoofed-identity traps
 
-### E-EMU-SPOOFED-MODEL — the device is not what it claims
+### E-EMU-NO-ROOT-ASSUMED - "no `su`" read as "no root"
+
+**Signature:** everything under `/data/data/<pkg>/` answers `Permission denied`,
+`which su` returns nothing, `ro.debuggable` is `0`. You conclude the device is
+locked down and fall back to the slow manual path.
+
+**Cause:** conflating three different things — a `su` *binary*, the shell *uid*, and
+whether **adbd** can be restarted as root. Emulators ship a debuggable adbd, so
+`adb root` promotes the daemon to `uid=0` without any `su` binary existing on the
+system partition. Measured on MuMu Player 12 with `ro.secure=1`: `adb root` →
+`uid=0(root)`, `context=u:r:su:s0`, and `/data/data/` fully readable.
+
+**Remedy:** check `adb root` before believing any "not root" conclusion:
+
+```powershell
+adb -s <serial> root
+adb -s <serial> wait-for-device      # adbd restarts; the serial goes offline briefly
+adb -s <serial> shell id             # uid=0(root) means you have root
+```
+Other emulator aliases (the same VM on other ports) also go offline for a few
+seconds and need `wait-for-device` again.
+
+**Verify:** `adb shell id` reports `uid=0`, and `pull` of a file under
+`/data/data/com.stremio.one/shared_prefs/` succeeds.
+
+**Do not over-correct afterwards:** having root does not make hand-writing app
+storage the right approach. See `platform-notes.md` → *Injection is not always the
+right tool*; for cloud-synced clients (Nuvio Proto DataStore with a CRC tail,
+Stremio profile re-synced from the account) the app's own sync path is correct and
+the on-disk file is the evidence, not the method.
+
+### E-EMU-SPOOFED-MODEL - the device is not what it claims
 
 **Signature:** `ro.product.model` returns a plausible handset or TV model
 (`SM-F946B`, `SM-F946B` with `ro.hardware=Samsung`), but the device answers on

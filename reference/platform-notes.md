@@ -180,12 +180,48 @@ adb shell settings put global adb_enabled 1
 adb shell settings put global development_settings_enabled 1
 ```
 
-**No root means no preference injection.** `adb shell su` does not exist, and
-`/data/data/<pkg>/shared_prefs/` answers `Permission denied` to the shell user. The
-Stremio profile injection path in
-[`aiostreams-aiometadata-procedure.md`](aiostreams-aiometadata-procedure.md) §5.3
-therefore **cannot** be used on a stock emulator. Consequences, in order of
-preference:
+**`su` missing does not mean no root: try `adb root` first.** `adb shell su` does
+not exist here, and before `adb root` the shell user is `uid=2000(shell)` and
+`/data/data/<pkg>/shared_prefs/` answers `Permission denied`. That is **not** proof
+the device is locked down. On MuMu Player 12 the very next command changes
+everything:
+
+```powershell
+adb -s <serial> root          # silent on success; restarts adbd as root
+adb -s <serial> wait-for-device
+adb -s <serial> shell id      # uid=0(root) ... context=u:r:su:s0
+```
+
+Measured (`ro.debuggable=0`, `ro.secure=1`, no `su` binary in `/system/*/su`,
+no Magisk at `/data/adb`), and root still worked — emulators flip adbd to root
+regardless of the build props because they ship a debuggable adbd. **Order of
+checks, cheapest first:** `adb root` → `id` → only then conclude anything about
+root. Do not infer "no root" from a missing `su` binary.
+
+Caveat: `adb root` restarts adbd, so every open serial goes offline for a few
+seconds and any other connected emulator alias has to `wait-for-device` again.
+
+With root, the §5.3 profile-injection path **does** apply, and
+`pull`/`push`/`chown`/`chmod` on `/data/data/` work normally.
+
+**Injection is not always the right tool — prefer the app's own sync.** Root gives
+you the ability to write app storage, not the obligation. For any client that
+keeps its state in the cloud with a per-profile contract (Nuvio: Supabase
+`sync_push_addons`; Stremio: `addonCollectionSet`), writing the local store by
+hand is the *worse* option:
+
+| Store | Format | Why hand-editing loses |
+|---|---|---|
+| Stremio `shared_prefs/core.xml` | XML, JSON-escaped `<string name="profile">` | writable by hand, but the account re-syncs and overwrites it |
+| Nuvio `files/datastore/addon_preferences.preferences_pb` | **Proto DataStore**, CRC-tail | a hand-written protobuf fails the checksum and the app resets the file |
+
+Measured on Nuvio: pushing to the cloud and letting the app start wrote
+`addon_preferences.preferences_pb` from 0 bytes to 997, with
+`installed_addon_urls_ordered`, `installed_addon_enabled_states` and
+`addon_user_set_names` all correct — no protobuf encoding was needed. The
+device-side write is the *evidence*, not the *method*.
+
+**No root consequences, only if `adb root` genuinely fails.** Then:
 
 1. Publish the addons to the user's Stremio account with `addonCollectionSet`, then
    have them sign in again in the client. `pm clear` also works but destroys the
