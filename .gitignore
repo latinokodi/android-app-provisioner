@@ -1,0 +1,93 @@
+# ---------------------------------------------------------------------------
+# Android App Provisioner - what must never enter version control
+#
+# The repository is text only. Everything below is either a credential, a
+# downloaded binary, or output from a run. All of it is re-creatable from the
+# scripts + the registry, so tracking it would only add noise and risk.
+# ---------------------------------------------------------------------------
+
+# --- Credentials -----------------------------------------------------------
+# The single file that holds accounts, API keys and manifest URLs.
+VARIABLES.txt
+# Operator copies that are easy to leave behind.
+VARIABLES*.txt
+!templates/VARIABLES.example.txt
+.variables
+.env
+.env.*
+!templates/.env.example
+
+# --- Downloaded binaries ---------------------------------------------------
+# APKs, ROMs and archives fetched by apk-download / install.
+cache/
+apks/
+backups/
+roms/
+*.apk
+*.xapk
+*.apks
+*.aab
+*.ipa
+*.zip
+*.7z
+!tests/fixtures/*.zip
+
+# Tooling that the scripts fetch on demand (adb.ps1 -Action setup / setup-tools)
+adb/
+tools/aapt2
+tools/aapt2.exe
+tools/adb.exe
+tools/AdbWinApi.dll
+tools/AdbWinUsbApi.dll
+
+# --- Run state and evidence ------------------------------------------------
+# Per-run manifests, screenshots, generated restore scripts.
+state/
+*.png
+*.jpg
+*.jpeg
+!docs/**/*.png
+!reference/img/**/*.png
+
+# Logs and captures from a session
+*.log
+*.tombstone
+screencap*.png
+uiautomator*.xml
+ui-dump*.xml
+
+# --- Editor and OS noise ---------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# --- Language tooling ------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.venv/
+venv/
+
+# --- Scratch ---------------------------------------------------------------
+# Local experiments, one-off migration helpers, anything mid-thought.
+.tmp/
+tmp/
+scratch/
+*.bak
+*.orig
+*.rej
+*.tmp
+
+# --- Explicitly NOT ignored (kept so the repo is reproducible) -------------
+# reference/registry/apps.yaml   the source of truth
+# reference/*.md                 generated docs, committed on purpose
+# tests/run-tests.ps1            the device-free suite
+# .github/workflows/check.yml    CI

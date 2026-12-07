@@ -1,0 +1,62 @@
+name: check
+
+# Runs the checks that do not need a device attached. Every one of these has
+# caught a real defect: doc drift, a dead error-catalog id, a script referenced
+# but never written, a schema key that no script reads.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  docs-and-code:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generated docs match the registry
+        shell: pwsh
+        run: .\scripts\gen-docs.ps1 -Check
+
+      - name: Lint
+        shell: pwsh
+        run: .\scripts\lint.ps1
+
+      - name: Device-free tests
+        shell: pwsh
+        run: .\tests\run-tests.ps1
+
+  posix-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash syntax check
+        run: |
+          for f in scripts/posix/*.sh; do
+            bash -n "$f" || exit 1
+          done
+
+      - name: shellcheck if available
+        run: |
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck -S warning scripts/posix/*.sh
+          else
+            echo "shellcheck not installed; skipping"
+          fi
+
+  no-binaries-committed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if large binaries slipped into version control
+        run: |
+          # cache/, state/ and adb/ are git-ignored on purpose. If a 1 MB+ binary
+          # is tracked, someone bypassed the ignore rules.
+          big=$(git ls-files -z | xargs -0 du -b 2>/dev/null | awk '$1 > 1000000 {print $2}')
+          if [ -n "$big" ]; then
+            echo "Large tracked files:"
+            echo "$big"
+            exit 1
+          fi
+          echo "No tracked file exceeds 1 MB."

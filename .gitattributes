@@ -1,0 +1,19 @@
+# POSIX shell scripts must keep LF endings even on a Windows checkout, or bash
+# fails with "syntax error near unexpected token `$'{\r''" at the first function.
+# This has already happened once while editing the toolkit on Windows.
+*.sh        text eol=lf
+
+# Markdown and PowerShell keep the platform default; git normalises on commit.
+*.md        text
+*.ps1       text
+*.psm1      text
+*.yaml      text
+*.yml       text
+*.txt       text
+*.json      text
+
+# Generated reference docs: content is compared by scripts/gen-docs.ps1 -Check,
+# so normalise the stored form too.
+reference/verified-installs.md  text eol=lf
+reference/apk-sources.md        text eol=lf
+reference/app-index.md          text eol=lf

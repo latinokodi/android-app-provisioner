@@ -1,0 +1,67 @@
+# ---------------------------------------------------------------------------
+# VARIABLES.example.txt
+# ---------------------------------------------------------------------------
+# Copy this file to VARIABLES.txt and fill in your own values.
+#
+#   cp VARIABLES.example.txt VARIABLES.txt
+#
+# Rules the toolkit relies on:
+#   * One KEY=value per line. No quotes. No spaces around '='.
+#   * Values are opaque: '=' inside URLs and '$' inside keys are preserved.
+#     (The parser splits on the FIRST '=' only.)
+#   * Lines starting with # and blank lines are ignored.
+#   * A UTF-8 BOM is tolerated, but avoid editors that add one anyway.
+#
+# SECURITY:
+#   * VARIABLES.txt holds credentials. Keep it out of git and out of chat logs.
+#   * Prefer REFRESH_TOKEN over ACCOUNT_PASSWORD.
+#   * On Linux/macOS: chmod 600 VARIABLES.txt
+#   * On Windows: icacls VARIABLES.txt /inheritance:r /grant:r "%USERNAME%:(R,W)"
+#
+# Every value here is optional. Blank means "not used", and the toolkit will
+# either skip the dependent step or ask you to sign in through the app instead.
+# NOTHING HERE SHIPS PRE-FILLED: any content source or API key is yours.
+# ---------------------------------------------------------------------------
+
+# --- Account (only for a cloud-synced client) ------------------------------
+# If these are blank, sign in through the app once and let it keep the session.
+ACCOUNT_EMAIL=
+ACCOUNT_PASSWORD=
+
+# Preferred over a password: shorter-lived and revocable without a password change.
+REFRESH_TOKEN=
+
+# --- Metadata, art and ratings providers -----------------------------------
+# Used for posters, synopsis, artwork and aggregated scores.
+TMDB_API_KEY=
+TVDB_API_KEY=
+FANART_API_KEY=
+MDBLIST_API_KEY=
+
+# --- Addon stack (AIOStreams / AIOMetadata) --------------------------------
+# The instance you are configuring against, and the user id its config API uses.
+INSTANCE_URL=
+AIO_USER_UUID=
+
+# --- Addon manifests -------------------------------------------------------
+# Paste the manifest URLs YOU were given. The toolkit ships none and cannot guess
+# yours. These are also what the cloud-synced client is configured to load.
+MANIFEST_PRIMARY=
+MANIFEST_SECONDARY=
+
+# --- Debrid (optional) -----------------------------------------------------
+# provider: realdebrid | torbox | premiumize | easynews
+DEBRID_PROVIDER=
+DEBRID_API_KEY=
+
+# --- Kodi web server (optional) --------------------------------------------
+# Enables JSON-RPC control instead of editing files on disk. Leave blank if you
+# have not enabled Settings > Services > Control in Kodi.
+KODI_WEB_URL=
+KODI_WEB_USER=
+KODI_WEB_PASS=
+
+# --- Ephemeral: wireless-debugging pairing --------------------------------
+# The 6-digit code shown on the device. It expires in about two minutes, so
+# this is usually better supplied as $env:PAIR_CODE than stored here.
+PAIR_CODE=
