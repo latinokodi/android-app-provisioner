@@ -38,7 +38,7 @@ is still usable, but confirm identity with `apk-verify.ps1` afterwards.
 | **Stremio** | `com.stremio.one` | mixed | vendor | 2.3.2 |
 | **NewPipe** | `org.schabi.newpipe` | GPL-3.0 | f-droid | 0.29.3 |
 | **PipePipe** | `InfinityLoop1309.NewPipeEnhanced` | GPL-3.0 | github | 5.6.2 |
-| **TubeHaus** | `io.github.biolend83.tubehaus` | AGPL-3.0 | github | 2.6.0 |
+| **TubeHaus** | `io.github.biolend83.tubehaus` | AGPL-3.0 | github | 2.7.0 |
 | **Musike** | `app.musike.android` | MIT | github | 1.6.0 |
 | **SimpMusic** | `com.maxrave.simpmusic` | GPL-3.0 | github | 2.7.0 |
 | **Bare** | `org.barebrowser` | BSD-3-Clause | github | 2.0.10 |
@@ -69,7 +69,7 @@ declare a plain `MAIN/LAUNCHER` activity — resolve it on the device with
 | **Stremio** | `com.stremio.one` | tv, phone | _resolve on device_ | <https://dl.strem.io/android/v2.3.2-android/com.stremio.one-2.3.2-8194306-x86_64.apk> |
 | **NewPipe** | `org.schabi.newpipe` | phone, tv | _resolve on device_ | <https://f-droid.org/repo/org.schabi.newpipe_1017.apk> |
 | **PipePipe** | `InfinityLoop1309.NewPipeEnhanced` | phone, tv | `org.schabi.newpipe.MainActivity` | <https://github.com/InfinityLoop1308/PipePipe/releases/download/v5.6.2/PipePipe_5.6.2-x86_64-release.apk> |
-| **TubeHaus** | `io.github.biolend83.tubehaus` | tv, phone | `app.tubehaus.android.MainActivity` | <https://github.com/biolend83/tubehaus/releases/download/app-v2.6.0/TubeHaus-2.6.0.apk> |
+| **TubeHaus** | `io.github.biolend83.tubehaus` | tv, phone | `app.tubehaus.android.MainActivity` | <https://github.com/biolend83/tubehaus/releases/download/app-v2.7.0/TubeHaus-2.7.0.apk> |
 | **Musike** | `app.musike.android` | phone, tv | `app.musike.android.MainActivity` | <https://github.com/Ernani1234/musike/releases/download/v1.6.0/Musike-Setup-1.6.0-Android.apk> |
 | **SimpMusic** | `com.maxrave.simpmusic` | phone | `com.maxrave.simpmusic.AppIconLiquidGlass` | <https://github.com/maxrave-dev/SimpMusic/releases/download/v2.7.0/SimpMusic-full-x86_64-release.apk> |
 | **Bare** | `org.barebrowser` | phone | `com.google.android.apps.chrome.Main` | <https://github.com/BareBrowser/bare-browser/releases/download/v2.0.10/Bare-2.0.10-arm64-v8a.apk> |
@@ -545,17 +545,17 @@ Asset naming: `TubeHaus-<version>.apk`
 
 | ABI | Version | Size | Link |
 |---|---|---|---|
-| `universal` | 2.6.0 | 34.75 MB | <https://github.com/biolend83/tubehaus/releases/download/app-v2.6.0/TubeHaus-2.6.0.apk> |
+| `universal` | 2.7.0 | 20.24 MB | <https://github.com/biolend83/tubehaus/releases/download/app-v2.7.0/TubeHaus-2.7.0.apk> |
 
 SHA-256 of the links above:
 
-- `universal`: `E6A2A8E88499A84AE01D0E7AF16526A54F429941E1382FA98B1419EA17C69120`
+- `universal`: `53AFE75967AA4F1586CCACD1654906E15FE9B92E0F3668D1DBC2F63D72A394D2`
 
 | Field | Value |
 |---|---|
-| Verified version | `2.6.0` |
-| Size | 34.75 MB |
-| SHA-256 | `E6A2A8E88499A84AE01D0E7AF16526A54F429941E1382FA98B1419EA17C69120` |
+| Verified version | `2.7.0` |
+| Size | 20.24 MB |
+| SHA-256 | `53AFE75967AA4F1586CCACD1654906E15FE9B92E0F3668D1DBC2F63D72A394D2` |
 | Launch activity | `app.tubehaus.android.MainActivity` |
 | Minimum Android | API 25 |
 | Published ABIs | arm64-v8a, armeabi-v7a, x86, x86_64 |

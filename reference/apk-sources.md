@@ -290,17 +290,17 @@ apps do not need it and work entirely on-device.
 
 - Asset naming: `TubeHaus-<version>.apk`
 - Published ABIs: arm64-v8a, armeabi-v7a, x86, x86_64
-- Verified: `2.6.0` (34.75 MB)
+- Verified: `2.7.0` (20.24 MB)
 
 **Pinned links:**
 
 | ABI | Version | Size | Link |
 |---|---|---|---|
-| `universal` | 2.6.0 | 34.75 MB | <https://github.com/biolend83/tubehaus/releases/download/app-v2.6.0/TubeHaus-2.6.0.apk> |
+| `universal` | 2.7.0 | 20.24 MB | <https://github.com/biolend83/tubehaus/releases/download/app-v2.7.0/TubeHaus-2.7.0.apk> |
 
 SHA-256 of the links above:
 
-- `universal`: `E6A2A8E88499A84AE01D0E7AF16526A54F429941E1382FA98B1419EA17C69120`
+- `universal`: `53AFE75967AA4F1586CCACD1654906E15FE9B92E0F3668D1DBC2F63D72A394D2`
 
 - Watch out:
   - Two APKs per release: TubeHaus-<ver>.apk is the app, TubeHaus-release-<ver>.apk is the server variant

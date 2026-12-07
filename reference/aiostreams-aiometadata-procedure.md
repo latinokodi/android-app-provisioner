@@ -185,6 +185,64 @@ preferredLanguages: ["Latino", "Spanish", "Multi", "Dual Audio"]
 }
 ```
 
+#### Variante "latino primero, castellano e inglés aceptados" — medida
+
+Cuando el usuario quiere latino de prioridad pero **no** quiere perder castellano ni
+inglés, el patrón de castellano **no se penaliza**: se puntúa positivo y bajo. El
+inglés no necesita patrón; no lleva ninguno y queda por debajo por ausencia de score.
+
+```json
+{
+  "requiredLanguages": [],
+  "preferredLanguages": ["Latino"],
+  "rankedRegexPatterns": [
+    { "pattern": "<patrón Latino de arriba>",     "name": "Latino",     "score": 1000 },
+    { "pattern": "([Cc][Aa][Ss][Tt][Ee][Ll][Ll][Aa][Nn][Oo]|[-_. ][Ee][Ss][Pp]` `(?![A-Za-z]))",
+      "name": "Castellano", "score": 200 }
+  ],
+  "sortCriteria": {
+    "global": [
+      { "key": "streamExpressionScore", "direction": "desc" },
+      { "key": "regexScore",            "direction": "desc" },
+      { "key": "cached",                "direction": "desc" },
+      { "key": "resolution",            "direction": "desc" }
+    ]
+  },
+  "rankedStreamExpressions": [
+    { "expression": "type(regexMatched(streams, 'Latino'), 'debrid')", "score": 1000 },
+    { "expression": "type(regexMatched(streams, 'Latino'), 'p2p')",    "score": 500  },
+    { "expression": "service(streams, 'premiumize','alldebrid','debridlink','pikpak','offcloud','easydebrid','debrider','putio','torrin')", "score": -5000 }
+  ]
+}
+```
+
+`-5000` sobre los debrids que el usuario **no** tiene es lo que deja sitio al inglés
+sin que desplace al latino: los streams de un servicio ajeno no se pueden reproducir,
+así que se hunden en vez de competir por el top. El `-1000` del castellano **solo**
+aplica en la variante de latino estricto; usarlo aquí contradice el requisito.
+
+**Medición real de esta variante** (viren070.me 2.38.1, 6 presets, TorBox + Real-Debrid),
+sobre títulos del catálogo 2026 de AIOMetadata:
+
+| Título | Total | Latinos | 1.er latino | 1.er inglés solo |
+|---|---|---|---|---|
+| La Odisea (tt33764258) | 5363 | 128 | **1** | 98 |
+| Spider-Man: Un nuevo día (tt22084616) | 4970 | 84 | **1** | 26 |
+| Street Fighter (tt27419420) | 2205 | 39 | **1** | 62 |
+| Clayface (tt34890576) | 1063 | 11 | **1** | 14 |
+| Misión bolsa mágica (tt16995302) | 954 | 4 | **1** | — |
+| Los juegos del hambre 2026 (tt32558705) | 197 | 4 | **1** | 7 |
+
+Seis de seis con latino en la posición 1. El top de La Odisea, verbatim:
+
+```
+1. The Odyssey (2026) 2160p 4K Blu-ray Remux IMAX BDRemux DV HDR HEVC DTS-HD.MA.5.1 Español Latino [KukiG].mkv
+2. La.Odisea.2026.REMUX.4k-Dual-Lat.mkv
+3. The.odyssey.2026.2160p.x265.hdr.5.1-dual-lat-cinecalidad.my.mkv
+4. La.Odisea.2026.REMUX.1080p-Dual-Lat.mkv
+5. La Odisea (2026) [Full 1080p] {UNVS+} WEB-DL [Latino-Inglés] vip.hdlatino.us.mkv
+```
+
 **Por qué `regexScore` va primero.** El idioma de un stream se infiere del
 título. Los releases `Multi`/`Spa` sin marca explícita acaban en un bucket de
 idioma intermedio; con `language` primero empatan con el latino real y
@@ -248,6 +306,56 @@ Notas de construcción:
 Lo que **no** debe casar, verificado: `...Ita.Por.Spa.Cze...`, `...MULTi.2160p...`,
 `...DUAL.5.1-...` (DUAL sin LAT), `Latvia.Story`, `LATAM.Release`, `Latin.Audio`.
 
+### 2.3 bis-bis. Los cinco marcadores confirmados por el operador
+
+Un operador real de releases latinos confirmó los sufijos que usa el ecosistema, y se
+verificó uno por uno contra el patrón de arriba con el **motor JavaScript de
+AIOStreams** (`new RegExp`), no con una aproximación:
+
+| Marcador | Ejemplo real | Capturado por |
+|---|---|---|
+| `lat` | `Origen.2010.DVDRip-Lat.mp4` | sufijo suelto `[-_. ][Ll][Aa][Tt]` `(?![A-Za-z])` |
+| `latino` | `Matrix.Dvdrip.Audio.Latino.avi` | palabra `Latino` |
+| `dual-lat` | `Matrix.1999-1080p-dual-lat.mkv` | rama `dual-lat` |
+| `cinecalidad` | `Movie.2024.1080p.WEB-DL-cinecalidad.mx.mkv` | rama `cinecalidad` |
+| `primerlatino` | `La.Odisea.2026.1080p-PrimerLatino.mkv` | **colateral**: casa por `Latino`, no necesita rama propia |
+
+Además `duial-lat` (el typo con `i`, frecuente en releases) también casa, por la
+tolerancia `[ ._-]?` de la rama `dual-lat`. **No hace falta añadir ninguna rama nueva
+para estos cinco.** Añadir `primerlatino` como rama sería redundante y rompería la
+regla de "añadir un marcador nuevo es añadir una alternativa, nunca reformatear".
+
+Corolario: el patrón de cuatro ramas ya es **cerrado** para el vocabulario conocido
+de releases latinos. Un marcador nuevo (`primerlatino`, un tag de sitio nuevo) entra
+como quinta rama **solo si no casa ya por una existente** — comprobarlo antes con el
+motor real.
+
+### 2.3 bis-ter. Auditar con substring engaña — usar el motor real y trampas
+
+El error de proceso que costó una auditoría entera: filtrar filenames con `-like
+"*lat*"` para encontrar lo que el regex "no captura". Produjo 6 falsos faltantes, y
+**los 6 eran basura**:
+
+| Filename | Por qué NO es latino |
+|---|---|
+| `The.Odyssey.2026...5.1-LatTeam` | `LatTeam` es un release group, no audio latino |
+| `TheOdyssey_Trailer-3_Flat_2K_51_prores.mp4` | "F**lat**" contiene `lat` |
+| `Hunger Games La ballata.ITA.HD.2023...` | "bal**lat**a" contiene `lat` |
+| `Spider-Man...H.264-LatTeam.mkv` | mismo caso `LatTeam` |
+
+Regla: auditar un patrón **con el mismo motor que lo ejecuta** y con una lista de
+trampas conocidas (`LatTeam`, `Flat`, `ballata`, `Latvia`, `LATAM`, `Latin.Audio`,
+`DUAL.5.1` sin LAT). Un substring match no es evidencia de nada.
+
+La otra trampa, específica de PowerShell: escribir la clase `[._- ]` **tal cual** en
+un `-match` de PowerShell falla con `[x-y] range in reverse order`, porque allí
+`_`(0x5F) a `-`(0x2D) es un rango invertido. En JavaScript (el motor real de
+AIOStreams) `-` al **final** de la clase es literal y funciona. Un script de
+auditoría en PowerShell que copie el patrón de la config sin reordenar la clase
+reporta "ningún latino" para todo el catálogo — fue exactamente el falso negativo
+que marcó `Clayface` con 0 latinos cuando tenía `Clayface Lat-Cast-Ing` en la
+posición 1.
+
 ### 2.3 ter. Las fuentes deciden qué existe
 
 Un regex perfecto no puede ordenar un release que nunca se descargó. Medido sobre
@@ -288,6 +396,25 @@ Los campos **obligatorios no son uniformes**: leer `OPTIONS` con `required: true
 cada preset antes de guardar. Peerflix exige `useMultipleInstances` **y**
 `showTorrentLinks`; Knaben no acepta `useMultipleInstances` porque no es opción suya.
 Un obligatorio ausente falla el `PUT` completo nombrándolo.
+
+> **Corrección medida en 2.38.1 (viren070.me), agosto 2026 — Knaben SÍ acepta
+> `Use Multiple Instances`.** El schema de `/api/v1/status` lista la opción como
+> `optional` para `knaben` (junto a `Services`, `Media Types`, `.torrent Lookups`),
+> así que enviarla es válido; lo que no se puede es **requerirla** como si fuera
+> obligatoria. El párrafo anterior describe el estado antiguo. Regla general: el
+> schema de `/api/v1/status` de la instancia concreta gana sobre esta tabla, y gana
+> también sobre el `SKILL.md`. Verificar `OPTIONS[].required` antes de escribir.
+
+Obligatorios reales medidos por preset (viren070.me, 2.38.1):
+
+| Preset | `required: true` |
+|---|---|
+| comet | `Name`, `Timeout (ms)` |
+| mediafusion | `Name`, `Timeout (ms)` |
+| torrents-db | `Name`, `Timeout (ms)`, `Use Multiple Instances` |
+| torrent-galaxy | `Name`, `Timeout (ms)` |
+| peerflix | `Name`, `Timeout (ms)`, `Use Multiple Instances`, `Show P2P Streams for Uncached torrents` |
+| knaben | `Name`, `Timeout (ms)` |
 
 ### 2.3 quater. "Solo cacheados" no es `excludeUncached`
 

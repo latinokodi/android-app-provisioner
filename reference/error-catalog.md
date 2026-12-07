@@ -1011,6 +1011,60 @@ diagnosis and never reverted.
 
 **Verify:** A stream query returns only real streams.
 
+### E-AIO-ENCPW-TRANSCRIBED - `Invalid password` on a config you just created
+
+**Signature:** The manifest URL answers with a single fake stream:
+```json
+{ "streams": [ { "name": "[?] AIOStreams",
+                 "description": "Invalid password",
+                 "streamData": { "type": "error" } } ] }
+```
+while `GET /api/v1/user?raw=true` with the same UUID and password succeeds.
+
+**Cause:** the `encryptedPassword` was copied by hand from the `POST` response
+(possibly truncated or misread) and pasted into the manifest URL. The password
+itself is fine — proof is that Basic auth with `uuid:password` still returns
+`userData`. `encryptedPassword` is exactly 122 base64url characters; a stored value
+of the same **length** can still differ in content, so a length check is not
+verification.
+
+**Remedy:** re-read it from the API and rebuild the URL, never from a transcript:
+```powershell
+$pair = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("$uuid`:$pw"))
+$enc  = (Invoke-RestMethod "$base/api/v1/user?raw=true" `
+           -Headers @{ Authorization = "Basic $pair" }).data.encryptedPassword
+$man  = "$base/stremio/$uuid/$enc"
+```
+
+**Verify:** `"$man/stream/movie/tt0133093.json"` returns thousands of streams and no
+`type: "error"` entry.
+
+### E-AUDIT-SUFFIX-FALSE-POSITIVE - a language audit reports missing Latin that is present
+
+**Signature:** An audit script reports "0 latino" or a short list of "missed"
+filenames for titles that the app clearly ranks with Latin first.
+
+Two independent causes, both silent:
+
+1. **Substring matching instead of the real regex.** `-like "*lat*"` matches
+   `LatTeam` (a release group), `Flat`, and `ballata`. Searching for what a pattern
+   misses must use the **same regex and the same engine** that will run it.
+2. **Transliterating the character class.** The Latin pattern ends its class with
+   `[._- ]`. In JavaScript (AIOStreams' engine) a trailing `-` is literal. In
+   PowerShell `-match` the same class is a reversed range and throws
+   `[x-y] range in reverse order`, so every filename fails to match and the audit
+   reports zero latinos. Write the class as `[._ -]` in PowerShell, or keep the
+   audit in JavaScript.
+
+**Remedy:** run the audit in Node/JavaScript with `new RegExp(<exact config
+pattern>)`, and assert against a trap list that must **not** match: `LatTeam`,
+`Flat`, `ballata`, `Latvia`, `LATAM.Release`, `Latin.Audio`, `DUAL.5.1` (without
+LAT).
+
+**Verify:** the trap list all returns `false`, the marker list all returns `true`,
+and the per-title "first Latin position" is a small number (measured: position 1 on
+6 of 6 2026 titles), not "not found".
+
 ---
 
 ## Kodi

@@ -154,3 +154,57 @@ WSL2 is a VM with NAT networking. It reaches the LAN fine, but:
 - `pm clear` destroys the app's local session; the user must sign in again.
 - Never write an app's preferences while its process is alive (see
   [`error-catalog.md`](error-catalog.md) → `E-PREFS-LIVE-WRITE`).
+
+## Emulators without root: what you cannot do
+
+Measured on **MuMu Player 12** (Android 12 / SDK 32, spoofed `SM-F946B`, x86_64 with
+`arm64-v8a` in the abilist).
+
+**Emulator port aliases are one device, not three.** MuMu exposes the same VM on
+`127.0.0.1:5555`, `:7555` and `:16384`. `adb devices -l` lists each, and all three
+sockets are owned by `MuMuVMMHeadless.exe`. Confirm ownership from the host before
+treating them as distinct targets:
+```powershell
+foreach ($p in 5555,7555,16384) {
+  Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { "$p <- " + (Get-Process -Id $_.OwningProcess).ProcessName }
+}
+```
+Pick one serial and use it everywhere.
+
+**`adb_enabled` can read `0` while ADB demonstrably works, and does not survive a
+VM restart.** It returned `0` on a device `adb install` was actively installing to.
+Set both:
+```powershell
+adb shell settings put global adb_enabled 1
+adb shell settings put global development_settings_enabled 1
+```
+
+**No root means no preference injection.** `adb shell su` does not exist, and
+`/data/data/<pkg>/shared_prefs/` answers `Permission denied` to the shell user. The
+Stremio profile injection path in
+[`aiostreams-aiometadata-procedure.md`](aiostreams-aiometadata-procedure.md) §5.3
+therefore **cannot** be used on a stock emulator. Consequences, in order of
+preference:
+
+1. Publish the addons to the user's Stremio account with `addonCollectionSet`, then
+   have them sign in again in the client. `pm clear` also works but destroys the
+   local session.
+2. Hand over both manifest URLs for manual installation via *Addons → Install from
+   URL*.
+3. Do **not** claim the profile was written. A non-root device cannot be verified at
+   §5.3's "disk" level.
+
+**Binaries pushed to `/data/local/tmp` do not survive a VM restart** and can be
+reclaimed at any time. That is the correct home for a sidecar daemon such as
+`TorrServer` (no root, no APK), but the start must be repeated after every boot:
+```powershell
+adb push TorrServer /data/local/tmp/TorrServer
+adb shell "chmod 755 /data/local/tmp/TorrServer"
+adb shell "nohup /data/local/tmp/TorrServer --port 8090 --path /data/local/tmp/tsdata > /data/local/tmp/ts.log 2>&1 &"
+# verify, do not assume:
+adb shell "netstat -tlnp | grep 8090"                                              # LISTEN
+adb shell "curl -s -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/"     # 200
+```
+A sustained sidecar belongs in an APK or a `termux`-style service, not here. Say so
+rather than implying the daemon is permanent.

@@ -26,7 +26,7 @@ Every app the toolkit knows about, in one table. Generated from
 | PipePipe | `InfinityLoop1309.NewPipeEnhanced` | GPL-3.0 | media | arm64-v8a, armeabi-v7a, x86, x86_64 | 5.6.2 |
 | SimpMusic | `com.maxrave.simpmusic` | GPL-3.0 | media | arm64-v8a, armeabi-v7a, x86, x86_64 | 2.7.0 |
 | Stremio | `com.stremio.one` | mixed | media | arm64-v8a, armeabi-v7a, x86, x86_64 | 2.3.2 |
-| TubeHaus | `io.github.biolend83.tubehaus` | AGPL-3.0 | media | arm64-v8a, armeabi-v7a, x86, x86_64 | 2.6.0 |
+| TubeHaus | `io.github.biolend83.tubehaus` | AGPL-3.0 | media | arm64-v8a, armeabi-v7a, x86, x86_64 | 2.7.0 |
 | VLC | `org.videolan.vlc` | GPL-2.0 | media | x86_64, arm64-v8a, x86, armeabi-v7a | 3.7.2 |
 | F-Droid | `org.fdroid.fdroid` | GPL-3.0 | utility | arm64-v8a, armeabi-v7a, x86, x86_64 | 2.0.3 |
 | LibreTorrent | `org.proninyaroslav.libretorrent` | GPL-3.0 | utility | arm64-v8a, armeabi-v7a, x86, x86_64 | 4.1.1 |
