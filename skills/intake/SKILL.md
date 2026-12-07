@@ -13,11 +13,16 @@ point where the wrong app is already installed.
 
 ---
 
-## Q0. Which host are you running from?
+## Q0. Which host are you running on?
 
-Every command in the main skill is shown in PowerShell form. On macOS or Linux
-the equivalent bash script lives at `scripts/posix/` and takes positional
-arguments instead of named ones. **Check before you paste anything.**
+This is about **your own execution environment**, not the user's habits: where the
+agent runs the scripts from. The supported hosts are **Windows** and **macOS**, both
+on the **same network** as the device. Linux works and the bash scripts are there for
+it, but it is not the tested path and should be treated as best-effort.
+
+Every command in the main skill is shown in PowerShell form. On macOS the equivalent
+bash script lives at `scripts/posix/` and takes positional arguments instead of named
+ones. **Check before you run anything.**
 
 | If you are on | Use | Example |
 |---|---|---|

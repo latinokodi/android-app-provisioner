@@ -688,6 +688,99 @@ $scenarios = @(
         ExpectExit  = 0
         ExpectMatch = @('promised apps resolve on all 3 device families')
     }
+    @{
+        Name        = 'agent-drives-not-the-user'
+        Description = 'The agent executes every step from a Windows PC or a Mac; the user only answers and acts on the device.'
+        Profile     = @{}
+        Run         = { param($t)
+            $skill  = [System.IO.File]::ReadAllText((Join-Path $root 'SKILL.md'))
+            $readme = [System.IO.File]::ReadAllText((Join-Path $root 'README.md'))
+            $intake = [System.IO.File]::ReadAllText((Join-Path $root 'skills' 'intake' 'SKILL.md'))
+            $probs = @()
+
+            # 1. The ownership contract must be stated explicitly.
+            if ($skill -notmatch 'You execute every step') {
+                $probs += 'SKILL.md no longer states that the agent executes every step'
+            }
+
+            # 2. The user-facing README must never invite the reader to run commands.
+            foreach ($phrase in @('Si quieres hacerlo tú a mano', 'Pick the script set for your host')) {
+                if ($readme -match [regex]::Escape($phrase)) {
+                    $probs += "README still invites the reader to run things: '$phrase'"
+                }
+            }
+            if ($readme -notmatch 'apuntar tu agente') {
+                $probs += 'README no longer tells the user to point their agent at the repo'
+            }
+
+            # 3. The assistant is described as running on Windows or macOS, on the LAN.
+            if ($skill -notmatch 'Windows or macOS') {
+                $probs += 'SKILL.md does not state that the agent runs on Windows or macOS'
+            }
+            if ($skill -notmatch 'same network') {
+                $probs += 'SKILL.md does not state the device must be on the same network'
+            }
+
+            # 4. Intake Q0 is about the agent's host, not a human typing commands.
+            if ($intake -match 'Which host are you running from\?') {
+                $probs += 'intake Q0 still asks the user which host they run from'
+            }
+            if ($intake -match 'Check before you paste anything') {
+                $probs += 'intake still tells a human to paste commands'
+            }
+
+            if ($probs.Count) { throw ($probs -join '; ') }
+            'agent executes every step from a Windows PC or a Mac on the LAN'
+        }
+        ExpectExit  = 0
+        ExpectMatch = @('agent executes every step')
+    }
+    @{
+        Name        = 'linux-has-every-device-operation'
+        Description = 'Every operation performed on a device must exist in the POSIX set, so Linux and macOS work.'
+        Profile     = @{}
+        Run         = { param($t)
+            $posix = Join-Path $root 'scripts' 'posix'
+            $probs = @()
+
+            # Device-facing operations: an agent on Linux must be able to do all
+            # of these. gen-docs and lint are host tooling and are pwsh-only by
+            # design, so they are not listed.
+            $operations = @(
+                'adb', 'apk-download', 'apk-verify', 'app-prefs', 'check-urls',
+                'config-session', 'device-connect', 'install', 'launch-verify',
+                'resolve-app', 'restore', 'setup', 'variables', 'verify'
+            )
+            foreach ($op in $operations) {
+                $sh  = Join-Path $posix "$op.sh"
+                $ps1 = Join-Path $root 'scripts' "$op.ps1"
+                if (-not (Test-Path $sh))  { $probs += "missing scripts/posix/$op.sh" }
+                if (-not (Test-Path $ps1)) { $probs += "missing scripts/$op.ps1" }
+            }
+
+            # Every .sh must be executable in git, or macOS/Linux cannot run it.
+            # git ls-files reports the index mode, which is what gets cloned.
+            $modes = & git -C $root ls-files -s -- 'scripts/posix/*.sh' 2>$null
+            foreach ($line in @($modes)) {
+                if (-not $line) { continue }
+                if ($line -notmatch '^100755') {
+                    $name = ($line -split "`t")[-1]
+                    $probs += "not executable in git: $name"
+                }
+            }
+
+            # config-session.sh must answer the same workflows as its twin.
+            $shText = [System.IO.File]::ReadAllText((Join-Path $posix 'config-session.sh'))
+            foreach ($w in @('auth', 'addons', 'stack', 'debrid', 'kodi')) {
+                if ($shText -notmatch "\b$w\b") { $probs += "config-session.sh does not handle workflow '$w'" }
+            }
+
+            if ($probs.Count) { throw ($probs -join '; ') }
+            "$($operations.Count) device operations present on POSIX, all scripts executable"
+        }
+        ExpectExit  = 0
+        ExpectMatch = @('device operations present on POSIX')
+    }
 )
 
 if ($List) {

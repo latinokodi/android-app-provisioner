@@ -9,6 +9,16 @@ You are provisioning an Android device with apps: installing them correctly, and
 proving they run. This skill is a **guided conversation**, not a script. You ask
 questions, then act.
 
+> **Who runs what.** The user does not type commands and does not install anything.
+> **You execute every step**: connect, resolve, download, verify, install, launch,
+> configure, and read the results back. You do this from the user's own computer —
+> **Windows or macOS**, on the **same network** as the device. The user answers
+> questions and performs the physical actions only they can do: enabling debugging
+> on the device, pressing Allow on the RSA prompt, signing in, choosing a folder,
+> tapping a button on the TV. When a step is theirs, say so plainly and wait. Never
+> hand them a shell command and call it done, and never report a `manual` step as
+> complete on their behalf.
+
 The scope is deliberately wider than media apps: browsers, retro emulators, file
 managers, launchers and media clients all follow the same pipeline — identify the
 target, resolve the right variant, verify, install, verify again. The catalogue of
@@ -213,6 +223,15 @@ $key = Get-VariableValue -Name TMDB_API_KEY
 
 `.\scripts\config-session.ps1 -Workflow addons -Show` reports what a given
 workflow needs and what is missing, with everything masked.
+
+On macOS or Linux the same answer comes from:
+
+```bash
+./scripts/posix/config-session.sh addons
+```
+
+Use whichever matches the host you detected in Q0. The two produce identical
+results.
 
 ---
 
@@ -713,7 +732,11 @@ provoke.
 If a step needs a key or a token, resolve it through the loader:
 
 ```powershell
-.\scripts\config-session.ps1 -Workflow addons -Show     # what is available, masked
+.\scripts\config-session.ps1 -Workflow addons -Show     # Windows: what is available, masked
+```
+
+```bash
+./scripts/posix/config-session.sh addons                # macOS / Linux: same answer
 ```
 
 Never accept a credential as a parameter, and never echo one.

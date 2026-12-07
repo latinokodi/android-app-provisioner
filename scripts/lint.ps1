@@ -172,8 +172,14 @@ if (Test-Path $skillRoot) {
     # A sub-skill counts as reachable if SKILL.md or the orchestrator names it.
     $orch = Join-Path $root 'agents' 'provisioning-orchestrator.md'
     $orchText = if (Test-Path $orch) { [System.IO.File]::ReadAllText($orch) } else { '' }
-    $readme = Join-Path $root 'README.md'
-    $readmeText = if (Test-Path $readme) { [System.IO.File]::ReadAllText($readme) } else { '' }
+    # Accept either README: the Spanish one is the default, the English one is a
+    # technical companion. Naming a sub-skill in either counts as reachable, so
+    # switching the default language cannot silently orphan a skill.
+    $readmeText = ''
+    foreach ($candidate in @('README.md', 'README.en.md', 'README.es.md')) {
+        $p = Join-Path $root $candidate
+        if (Test-Path $p) { $readmeText += [System.IO.File]::ReadAllText($p) + "`n" }
+    }
 
     foreach ($dir in Get-ChildItem (Join-Path $root 'skills') -Directory) {
         $name = $dir.Name
@@ -265,10 +271,21 @@ if ((Test-Path $varsScript) -and (Test-Path $template)) {
 }
 
 # --- 9. POSIX and PowerShell script sets cover the same operations --------
+# Every operation an agent performs ON A DEVICE must exist in both script sets:
+# Windows uses PowerShell, macOS/Linux use bash, and a missing twin means the
+# skill silently does not work on one of them.
+#
+# Two scripts are deliberately pwsh-only and excluded here:
+#   gen-docs.ps1  - a single generator, so the docs cannot differ between hosts.
+#                   It runs on Linux/macOS under pwsh 7, which is installable.
+#   lint.ps1      - developer tooling, same reasoning; never runs on a device.
+# Duplicating either would mean two renderers that drift apart, which is exactly
+# the problem gen-docs was created to fix.
 Write-Verbose 'Checking script-set parity...'
 $checked++
+$pwshOnly = @('gen-docs.ps1', 'lint.ps1')
 $psNames = @(Get-ChildItem (Join-Path $root 'scripts') -Filter *.ps1 -File |
-             Where-Object { $_.Name -notin @('config-session.ps1', 'gen-docs.ps1', 'lint.ps1') } |
+             Where-Object { $_.Name -notin $pwshOnly } |
              ForEach-Object { $_.BaseName })
 $posixNames = @(Get-ChildItem (Join-Path $root 'scripts' 'posix') -Filter *.sh -File |
                 ForEach-Object { $_.BaseName })

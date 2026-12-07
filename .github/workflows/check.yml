@@ -26,6 +26,55 @@ jobs:
         shell: pwsh
         run: .\tests\run-tests.ps1
 
+  # The same generator and lint, on Linux and macOS with PowerShell 7. The
+  # scripts are portable; this proves it instead of assuming it, and it is the
+  # case a mac or Linux user will actually hit.
+  docs-on-posix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PowerShell 7
+        shell: bash
+        run: |
+          if command -v pwsh >/dev/null 2>&1; then
+            pwsh -v
+          else
+            if [ "$RUNNER_OS" = "Linux" ]; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq powershell || true
+            else
+              brew install --cask powershell || true
+            fi
+          fi
+          pwsh -v || { echo "pwsh unavailable on this runner; skipping"; exit 0; }
+
+      - name: Generated docs match the registry (POSIX host)
+        shell: bash
+        run: pwsh -NoProfile -File ./scripts/gen-docs.ps1 -Check
+
+      - name: Lint (POSIX host)
+        shell: bash
+        run: pwsh -NoProfile -File ./scripts/lint.ps1
+
+      - name: config-session.sh answers the same workflows
+        shell: bash
+        run: |
+          printf 'MANIFEST_PRIMARY=https://example.com/x/manifest.json\n' > /tmp/VARIABLES.txt
+          ./scripts/posix/config-session.sh addons --file /tmp/VARIABLES.txt
+          ./scripts/posix/config-session.sh addons --json --file /tmp/VARIABLES.txt \
+            | grep -q '"workflow":"addons"'
+
+      - name: resolve-app.sh reaches the vendor and picks an ABI
+        shell: bash
+        run: |
+          ./scripts/posix/resolve-app.sh pipepipe 'x86_64,arm64-v8a' | tee /tmp/resolve.txt
+          grep -q 'PipePipe' /tmp/resolve.txt
+          grep -q 'x86_64' /tmp/resolve.txt
+
   posix-syntax:
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +93,22 @@ jobs:
           else
             echo "shellcheck not installed; skipping"
           fi
+
+      - name: shell scripts are executable
+        run: |
+          fail=0
+          for f in scripts/posix/*.sh; do
+            [ -x "$f" ] || { echo "not executable: $f"; fail=1; }
+          done
+          exit $fail
+
+      - name: line endings are LF
+        run: |
+          fail=0
+          for f in scripts/posix/*.sh; do
+            if grep -qU $'\r' "$f"; then echo "CRLF in $f"; fail=1; fi
+          done
+          exit $fail
 
   no-binaries-committed:
     runs-on: ubuntu-latest

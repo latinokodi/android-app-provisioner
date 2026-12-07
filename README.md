@@ -1,270 +1,239 @@
-# Android App Provisioner Toolkit
+# Android App Provisioner
 
-<img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android"> <img src="https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white" alt="Windows"> <img src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black" alt="Linux"> <img src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white" alt="PowerShell"> <img src="https://img.shields.io/badge/Bash-4EAA25?logo=gnubash&logoColor=white" alt="Bash"> <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT">
+<img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android"> <img src="https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white" alt="Windows"> <img src="https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white" alt="macOS"> <img src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black" alt="Linux"> <img src="https://img.shields.io/badge/PowerShell-5391FE?logo=powershell&logoColor=white" alt="PowerShell"> <img src="https://img.shields.io/badge/Bash-4EAA25?logo=gnubash&logoColor=white" alt="Bash"> <img src="https://img.shields.io/badge/Licencia-MIT-blue" alt="MIT">
 
-> **En español:** este proyecto está documentado en castellano en
-> [`README.es.md`](README.es.md), pensado para quien no quiere leer tecnicismos.
+> **English:** a full technical README is available at [`README.en.md`](README.en.md).
 
-A reusable toolkit for provisioning any Android device with apps — phones,
-tablets, Android TV / Google TV boxes and TVs, Fire TV, and emulators — driven by
-Socratic intake questions instead of hardcoded answers.
+Instala y deja listas tus aplicaciones en **cualquier dispositivo Android**: teléfonos,
+tabletas, televisores y cajas de Android TV, Fire TV, y también emuladores.
 
-It does not assume a device family. **The intake asks**, because the developer-options
-path, the launcher category, the input model and the ABI all differ between a
-Firestick, a phone and a TV box — and the wrong assumption is only discovered after
-the wrong app is installed. Every family is a normal target, emulators included,
-and none is treated as the default.
-
-Scope beyond media: browsers, retro emulators with ROM staging, file managers,
-video front ends, music players, launchers and media clients all follow the same
-pipeline — identify the target, resolve the right variant, verify its ABI, install,
-prove it runs, then configure it.
-
-It contains no third-party content sources, no API keys, and no account
-credentials. All secrets are values you supply in `VARIABLES.txt`.
+No es un instalador a ciegas. Pregunta qué aparato tienes y qué quieres instalar,
+elige la versión correcta del archivo para ese aparato, y comprueba que la aplicación
+**de verdad abre y se ve**. Si algo no puede funcionar, te lo dice antes de que
+descargues nada.
 
 ---
 
-## Before anything else
+## Qué problema resuelve
 
-Read `SKILL.md`. It asks questions before it runs anything — including which
-device family you have, because the developer-options path differs on every one.
+Instalar aplicaciones fuera de la tienda oficial suele fallar por tres motivos, y los
+tres son invisibles hasta que ya perdiste el tiempo:
 
-Then check the environment is usable. This tells you what is missing and which
-command fixes it:
+| Lo que pasa | Por qué | Qué hace este proyecto |
+|---|---|---|
+| La instalación se rechaza | Descargaste la versión equivocada para el procesador de tu aparato | Elige la versión correcta según tu dispositivo, antes de descargar |
+| Se instala pero no aparece en el televisor | Está pensada solo para teléfonos | Avisa de antemano y te ofrece cómo abrirla igualmente |
+| Se abre, se cierra, y no sabes por qué | El aparato es más viejo de lo que la app necesita | Revisa la versión de Android antes de bajar el archivo |
 
-```powershell
-.\scripts\adb.ps1 -Action verify
-```
-
-```bash
-./scripts/posix/adb.sh setup
-```
-
-Pick the script set for your host. The device being configured is the same either
-way.
-
-**Windows (PowerShell):**
-
-```powershell
-.\scripts\adb.ps1 -Action setup         # minimal ADB into ./adb
-.\scripts\adb.ps1 -Action setup-tools   # aapt2 into ./tools
-.\scripts\device-connect.ps1 -Discover
-.\scripts\device-connect.ps1 -HostAddress 192.168.1.42
-```
-
-**macOS / Linux (bash):**
-
-```bash
-chmod +x scripts/posix/*.sh
-./scripts/posix/adb.sh setup
-./scripts/posix/device-connect.sh --discover
-./scripts/posix/device-connect.sh 192.168.1.42
-```
-
-Platform specifics — macOS Local Network privacy, quarantine attributes, bash 3.2
-limits, Linux udev, WSL2 routing — are in
-[`platform-notes.md`](reference/platform-notes.md).
+El proyecto está pensado para que la conversación sea corta y honesta, no para
+aparentar que todo salió bien.
 
 ---
 
-## The pipeline
+## Aplicaciones incluidas
 
-Six stages. **Every one ends in a question**, because the answer changes what
-happens on the device — an install that silently replaces data, or a launcher that
-hides every app, is worse than a slower conversation.
+Todas con su nombre real, su identificador y su licencia. Nada de categorías vagas.
 
-| Stage | What it does | The question it asks |
-|---|---|---|
-| **0. Intake** | Identifies host, device, apps, credential route | Which device, which apps, how to source them |
-| **0b. Credentials** | Scaffolds `VARIABLES.txt` | Password here, or sign in on the device instead? |
-| **1. Control** | Connects, confirms the real target | Is this the device you expect? |
-| **2. Acquire** | Picks the right APK per ABI | Arch-specific build or universal? |
-| **3. Install** | Installs and proves each app runs | Replace existing installs? Grant permissions automatically? |
-| **4. Configure** | Per-app setup, `auto` and `manual` | Per app: account, folder, dock, defaults |
-| **5. Verify** | Three-column report, then handover | — report, do not ask |
-| **6. Extras** | Debloat / launcher | Both are destructive; default is no |
+**Reproductores y televisión**
 
-Configuration is the stage that used to be missing. Every app carries classified
-setup steps in the registry, so nothing is left at "installed but broken":
+<img src="https://img.shields.io/badge/Kodi-17B2E7?logo=kodi&logoColor=white" alt="Kodi"> <img src="https://img.shields.io/badge/VLC-FF8800?logo=vlc&logoColor=white" alt="VLC"> <img src="https://img.shields.io/badge/Nuvio-5B8DEF" alt="Nuvio"> <img src="https://img.shields.io/badge/Stremio-7B5EA7" alt="Stremio">
 
-```powershell
-.\scripts\setup.ps1 -All                    # what remains, per installed app
-.\scripts\setup.ps1 -Package org.xbmc.kodi  # one app
-.\scripts\setup.ps1 -All -Only auto -Run    # apply only the toolkit's own steps
-```
+**Video sin cuenta**
 
-| Class | Who acts | Example |
-|---|---|---|
-| `auto` | The toolkit, over adb, and it verifies the effect | grant a permission, create ROM folders |
-| `manual` | **The user**, on the device | sign in, pick a library folder, tap Continue |
-| `offer` | Ask first | make it the default browser, dock contents |
+<img src="https://img.shields.io/badge/NewPipe-FF0000?logo=youtube&logoColor=white" alt="NewPipe"> <img src="https://img.shields.io/badge/PipePipe-B3261E" alt="PipePipe"> <img src="https://img.shields.io/badge/TubeHaus-0F9D58" alt="TubeHaus">
 
-Never report a `manual` step as done on the user's behalf. That is the difference
-between "installed" and "working".
+**Música**
 
-```powershell
-.\scripts\apk-verify.ps1 -Path .\cache\apks -ExpectAbi x86_64,x86   # ABI gate
-.\scripts\install.ps1   -ApkDir .\cache\apks -DryRun                 # see the plan
-.\scripts\install.ps1   -ApkDir .\cache\apks                         # install
-.\scripts\verify.ps1    -Package <pkg> -ExpectText '<first screen>'   # prove it runs
-.\scripts\setup.ps1     -All                                         # configure it
-.\scripts\restore.ps1   -Mode Remove                                 # the way back
-```
+<img src="https://img.shields.io/badge/SimpMusic-1DB954" alt="SimpMusic"> <img src="https://img.shields.io/badge/Musike-C3EC52" alt="Musike">
 
-`verify.ps1` is the important one. It enforces the rule the whole toolkit is built
-around — *`install Success` is not success; the app must reach the foreground and
-be seen* — by checking five things and exiting non-zero when any fails:
+**Navegadores**
 
-| # | Check | Catches |
-|---|---|---|
-| 1 | installed, at the expected version | wrong APK, or nothing installed |
-| 2 | a real launcher activity resolves | apps with no `MAIN/LAUNCHER` filter |
-| 3 | `am start -W` reports `Status: ok` | a broken launch intent |
-| 4 | `mCurrentFocus` names this package | `E-FOCUS-ELSEWHERE` |
-| 5 | valid PNG via `exec-out` + expected text in `uiautomator dump` | `E-APP-BLANK-SCREEN` |
+<img src="https://img.shields.io/badge/Bare-4A90D9" alt="Bare"> <img src="https://img.shields.io/badge/Cromite-2C3E50?logo=chromium&logoColor=white" alt="Cromite"> <img src="https://img.shields.io/badge/Iceraven-FF7139?logo=firefox&logoColor=white" alt="Iceraven"> <img src="https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white" alt="Brave">
+
+**Utilidades y descargas**
+
+<img src="https://img.shields.io/badge/F--Droid-1976D2?logo=fdroid&logoColor=white" alt="F-Droid"> <img src="https://img.shields.io/badge/Material_Files-607D8B" alt="Material Files"> <img src="https://img.shields.io/badge/TorrServe-37474F" alt="TorrServe"> <img src="https://img.shields.io/badge/LibreTorrent-455A64" alt="LibreTorrent"> <img src="https://img.shields.io/badge/Downloader-E64A19" alt="Downloader">
+
+**Juegos retro y pantalla de inicio**
+
+<img src="https://img.shields.io/badge/Lemuroid-8E44AD" alt="Lemuroid"> <img src="https://img.shields.io/badge/RetroArch-16A085" alt="RetroArch"> <img src="https://img.shields.io/badge/couch--tv-34495E" alt="couch-tv"> <img src="https://img.shields.io/badge/Projectivy-5D4037" alt="Projectivy">
+
+La lista completa, con versiones y enlaces verificados, está en
+[`reference/app-index.md`](reference/app-index.md).
 
 ---
 
-## Contents
+## Cómo se usa
 
-Each skill below is loaded independently, on demand. The main `SKILL.md` is the
-only file an agent reads up front; everything else is referenced from it with an
-explicit "load this when…" trigger.
+**No hay nada que instalar ni que ejecutar tú.** El uso consiste en apuntar tu agente
+de IA a este repositorio y pedirle lo que quieres. El agente lee las instrucciones,
+hace las preguntas necesarias y ejecuta él mismo las descargas, las instalaciones y
+las comprobaciones.
 
-| Path | Purpose | Load when |
-|---|---|---|
-| [`SKILL.md`](SKILL.md) | **Main entry point.** Guided, question-driven flow. | Always — this is the start |
-| [`intake`](skills/intake/SKILL.md) | The five opening questions and the app catalogue | Phase 0 |
-| [`device-preparation`](skills/device-preparation/SKILL.md) | Enable ADB on Fire TV, Google TV, Android TV, boxes, phones | The device is not yet reachable |
-| [`adb-device-control`](skills/adb-device-control/SKILL.md) | Minimal ADB, connect, confirm the target, emulator tells | ADB is missing or the target is unconfirmed |
-| [`apk-acquisition`](skills/apk-acquisition/SKILL.md) | Find, verify and install APKs with the right ABI | Deciding what to download |
-| [`verified-installs`](reference/verified-installs.md) | **Generated:** per-app resolution recipe, licence, gotchas | Resolving where an APK comes from |
-| [`apk-sources`](reference/apk-sources.md) | **Generated:** channels, endpoints, mirror safety | Resolving a source |
-| [`app-index`](reference/app-index.md) | **Generated:** every app in one table | A quick lookup |
-| [`cloud-client-config`](skills/cloud-client-config/SKILL.md) | Configure a Supabase-backed client via its API | Accounts, profiles, addons, settings |
-| [`nuvio-stremio-procedure`](reference/nuvio-stremio-procedure.md) | **Recorded run:** endpoints, TV device-link flow, addon payload shapes for both clients | Reproducing or debugging a client setup |
-| [`kaptain-collection-procedure`](reference/kaptain-collection-procedure.md) | **Recorded run:** installing a Nuvio collection, `pinToTop`, ADVANCED mode | Installing a curated home-screen pack |
-| [`nuvio-badges-procedure`](reference/nuvio-badges-procedure.md) | **Recorded run:** stream badges, the `{type,value}` blob shape, a LAT pattern that works | Adding labels to stream results |
-| [`aiostreams-aiometadata`](skills/aiostreams-aiometadata/SKILL.md) | AIOStreams + AIOMetadata as a pair, Latino-first | Building a stream/catalog stack |
-| [`aiostreams-aiometadata-procedure`](reference/aiostreams-aiometadata-procedure.md) | **Recorded run:** every field, enum and error signature, plus the client-cache fix | Reproducing or debugging the stack |
-| [`kodi-provisioning`](skills/kodi-provisioning/SKILL.md) | Kodi sources, addons, dependencies, wizard safety | The user wants Kodi |
-| [`variables-file-management`](skills/variables-file-management/SKILL.md) | Create and maintain `VARIABLES.txt` | Before any credential is needed |
-| [`optional-debloat`](skills/optional-debloat/SKILL.md) | Reduce ads/bloat (CleanYourTV methodology) | *Optional*, and only if asked |
-| [`optional-launcher`](skills/optional-launcher/SKILL.md) | Custom home screen, plus safe removal | *Optional*, and only if asked |
-| [`agents/`](agents/) | Orchestrator and device-diagnostician roles | The task spans phases, or diagnosis stalls |
-| [`workflows/`](workflows/) | First-time setup, wipe-and-rebuild, recovery | Following a known path end to end |
-| [`registry/apps.yaml`](reference/registry/apps.yaml) | **Source of truth** for every app | Adding or correcting an app |
-| `scripts/` | PowerShell helpers (Windows) | Running on Windows |
-| `scripts/lib/` | Shared loader for adb resolution and credentials | Writing a new script |
-| `scripts/posix/` | bash helpers (macOS, Linux) | Running on macOS or Linux |
-| [`reference/`](reference/) | Error catalog, connections, platform notes, verification | Something failed, or before reporting done |
-| `tests/` | Device-free test harness | Changing a script |
-| `templates/` | `VARIABLES.example.txt` | Scaffolding `VARIABLES.txt` |
+Tú solo contestas tres cosas cuando te las pregunte: qué aparato es, qué aplicaciones
+quieres, y si prefieres una versión estable o de prueba cuando haya que elegir. El
+resto lo hace el agente.
 
-## Scripts
+<img src="https://img.shields.io/badge/1-Preguntar-2ea44f" alt="Paso 1"> <img src="https://img.shields.io/badge/2-Descargar_lo_correcto-2ea44f" alt="Paso 2"> <img src="https://img.shields.io/badge/3-Instalar-2ea44f" alt="Paso 3"> <img src="https://img.shields.io/badge/4-Comprobar_que_abre-2ea44f" alt="Paso 4"> <img src="https://img.shields.io/badge/5-Configurar-2ea44f" alt="Paso 5">
 
-Both sets expose the same operations — `lint.ps1` fails if they drift apart.
-[`platform-notes.md`](reference/platform-notes.md) has the full flag table.
+### Cómo se le dice al agente
 
-| PowerShell | POSIX equivalent | What it does |
-|---|---|---|
-| `adb.ps1` | `adb.sh` | Install minimal ADB; `setup-tools` fetches aapt2; `verify` checks the env |
-| `device-connect.ps1` | `device-connect.sh` | Network connect, mDNS, wireless pairing, opt-in emulator |
-| `apk-download.ps1` | `apk-download.sh` | Fetch with hash recording and vendor-checksum trust |
-| `apk-verify.ps1` | `apk-verify.sh` | Package, version, SDK, ABI, SHA-256; `-ExpectAbi` gate; `-Json` |
-| `install.ps1` | `install.sh` | Recursive batch install, `-DryRun`, stall fallback, run record |
-| `verify.ps1` | `verify.sh` | **The five checks**, screenshots, non-zero exit on failure |
-| `setup.ps1` | `setup.sh` | Per-app post-install setup: plan, run `auto` steps, verify each |
-| `restore.ps1` | `restore.sh` | Generate a reviewed uninstall / rebuild script |
-| `app-prefs.ps1` | `app-prefs.sh` | Stop-then-write preference edits with backup |
-| `variables.ps1` | `variables.sh` | Scaffold, validate, mask, and audit `VARIABLES.txt` |
-| `config-session.ps1` | — | Resolve what a given workflow needs from `VARIABLES.txt` |
-| `resolve-app.ps1` | `resolve-app.sh` | Pinned URL per ABI, vendor fallback when a pin is dead |
-| `check-urls.ps1` | `check-urls.sh` | Audit every pin: reachable? hash still matches? |
-| `gen-docs.ps1` | — | Render the reference docs from the registry; `-Check` for CI |
-| `lint.ps1` | — | Docs, scripts, registry and catalog must agree |
-| `lib/registry.ps1` | (parser in `resolve-app.sh`) | One YAML-subset reader for `apps.yaml` |
-| `lib/http.ps1` | — | Concurrent URL liveness checks (batched, not per-URL) |
-| `lib/variables.ps1` | (functions in `variables.sh`) | Read secrets in-process, never via a command line |
-| `lib/adb-path.ps1` | — | One adb lookup, honouring `$env:ADB` |
+**Si tu agente admite habilidades o instrucciones por repositorio**, apúntalo a
+`https://github.com/latinokodi/android-app-provisioner` y pídele la tarea directamente:
 
-## Run state
+```
+Instala y configura mis aplicaciones en el televisor Android que tengo en la red.
+```
 
-Everything a run produces that is worth keeping goes under `state/`, which is
-git-ignored:
+**Si tu agente trabaja sobre archivos del proyecto**, clona el repositorio y dile que
+lea `SKILL.md` antes de empezar:
 
-| Path | Contents |
+```
+Clona https://github.com/latinokodi/android-app-provisioner y sigue SKILL.md para
+dejar listo mi Android TV.
+```
+
+En ambos casos el agente se encarga de todo. Los comandos que aparecen en `SKILL.md`
+son las instrucciones que el agente ejecuta, **no algo que tengas que escribir tú**.
+
+### Qué hace el agente por su cuenta
+
+| | |
 |---|---|
-| `state/runs/<timestamp>.json` | What each install attempt did, per APK |
-| `state/install-manifest.json` | Cumulative: what is on the device, version, hash, source |
-| `state/screenshots/` | The evidence `verify.ps1` captured |
-| `state/restore-*.ps1` | Generated ways back |
+| Comprueba que el aparato responde y es el correcto | Antes de tocar nada |
+| Elige la versión del archivo adecuada para tu procesador | Sin que tengas que saber cuál es |
+| Descarga y verifica la huella digital | Si no coincide, no instala |
+| Instala y confirma que la aplicación **abre y se ve** | No se fía de que diga "instalado" |
+| Configura lo que haga falta | Y te dice qué queda en tus manos |
 
-Downloaded APKs live in `cache/apks/`, also git-ignored and re-creatable.
+Cuando algo requiere que tú actúes en el aparato — iniciar sesión, elegir una carpeta,
+pulsar un botón — el agente te lo dice explícitamente y espera. Nunca da por hecho algo
+que no ha podido comprobar.
 
-## Design principles
+---
 
-1. **Ask, don't assume.** Every branch that could differ between users is a
-   question, not a default — starting with "is this a Firestick or an emulator?".
-2. **Identify the target by evidence, not by its self-report.** Emulators spoof
-   `ro.product.model` convincingly. Trust the ABI list and the host process.
-3. **Verify on the device, not just the server.** A backend write that the client
-   silently reverts is not a success.
-4. **`install Success` is not success.** The app must reach the foreground, be read
-   from `mCurrentFocus`, and be seen in a screenshot. `verify.ps1` enforces it.
-5. **Never write to a live process.** Android caches preferences in memory and
-   flushes stale values over your changes on exit.
-6. **Full-replace endpoints are landmines.** Always pull → merge → push.
-7. **Fail loudly with evidence.** Every documented error came with an exact log
-   signature, and the catalog and the scripts are linted against each other.
-8. **Destructive extras are opt-in.** Debloating and launcher replacement are
-   offered separately, after everything works, with the trade-offs stated.
-9. **A launcher needs a tested way back before it goes in.** Uninstalling the
-   active HOME leaves a black screen; restore the original first.
-10. **One source of truth per fact.** App metadata lives in the registry and the
-    reference docs are generated from it, because duplicated facts drift.
+## Lo que necesitas
 
-## Working on the toolkit
+El agente trabaja desde tu propio ordenador, y este proyecto cubre los tres casos:
 
-```powershell
-.\tests\run-tests.ps1      # device-free: a fake adb replays catalogued signatures
-.\scripts\lint.ps1         # docs, links, catalog ids, schema, parity, line endings
-.\scripts\gen-docs.ps1     # after editing reference/registry/apps.yaml
-.\scripts\check-urls.ps1   # audit every pinned download link
-```
+| | |
+|---|---|
+| **Windows** | Con PowerShell, que ya viene instalado |
+| **macOS** | Con la terminal, que también viene instalada |
+| **Linux** | Con la terminal. Para regenerar la documentación hace falta PowerShell 7 (`pwsh`), que se instala aparte; **instalar y verificar apps no lo necesita** |
+| El aparato Android en la **misma red** | Es la condición que no se puede saltar |
+| La depuración por USB activada | Se activa en los ajustes del aparato; el agente te guía paso a paso |
+| Nada más | No hace falta cuenta de Google ni tienda de aplicaciones |
 
-The tests substitute a fake `adb` through `$env:ADB`, so they run on a machine
-with no phone, no emulator and no device attached.
+El aparato y el ordenador tienen que verse en la red local. Si están en redes
+distintas — por ejemplo, el televisor en una red de invitados — la conexión no
+funcionará, y el agente te lo dirá antes de intentar nada.
 
-Two conventions worth knowing before editing:
+### Qué está probado en cada sistema
 
-- **`scripts/lib/`** holds anything two scripts both need — the registry parser,
-  the concurrent HTTP checker, credential reading, adb resolution. It is not
-  duplicated into scripts that use it; that duplication is what let a bug survive
-  in one copy.
-- **`.sh` files must stay LF.** `.gitattributes` enforces it on checkout and
-  `lint.ps1` fails on CRLF, because editing one on Windows otherwise breaks bash
-  at the first function declaration.
+| Tarea | Windows | macOS | Linux |
+|---|---|---|---|
+| Conectar, descargar, instalar | Probado | Misma lógica, sin probar en hardware | Misma lógica, sin probar en hardware |
+| Verificar que la app abre | Probado | Misma lógica, sin probar en hardware | Misma lógica, sin probar en hardware |
+| Configurar la app | Probado | Misma lógica, sin probar en hardware | Misma lógica, sin probar en hardware |
+| Regenerar la documentación | Probado | Requiere `pwsh` | Requiere `pwsh` |
 
-## The two optional extras
+Los scripts son los mismos en los tres sistemas; lo que cambia es el intérprete. El
+proyecto se desarrolló y se probó sobre todo en Windows, y en macOS y Linux los
+comandos existen pero no se han ejercitado contra un aparato real. Si algo falla ahí,
+será un detalle del script, no del procedimiento.
 
-Both are deliberately kept out of the main flow. The safe default is "no".
+---
 
-**Reduce ads and bloat** — [`optional-debloat`](skills/optional-debloat). Disables
-preinstalled packages without uninstalling them. Reversible, but on some TVs a
-wrong package causes a boot loop. Does not apply to Samsung, LG, Roku, or most
-Fire OS builds. Based on the methodology at https://github.com/Gathin23/cleanyourtv.
+## Cómo se evita el desastre
 
-**Custom home screen** — [`optional-launcher`](skills/optional-launcher). Two options:
+Tres reglas que el proyecto aplica siempre, y que explican por qué tarda un poco más:
 
-- **couch-tv** — https://github.com/Seagey/couch-tv, **MIT licence**, fully open. A
-  TV-shaped home with scenes, a glass clock and a dock. Its dock only lists apps
-  that declare `CATEGORY_LEANBACK_LAUNCHER`, so phone-only apps (browsers, camera)
-  need `home.show_packages` to appear.
-- **Projectivy** — https://github.com/spocky/miproja1, free but **closed source**. A
-  conventional TV launcher with channels, wallpapers and mobile-app integration.
+**Nada se instala sin comprobar.** Cada archivo se identifica por su huella digital
+(SHA-256). Si no coincide con la registrada, no se instala.
 
-Both change what you see every time the device turns on, and disabling the stock
-launcher is the part that can leave you without a Home button. Removal has a
-strict order — see Step 7 of the launcher skill.
+**Una aplicación instalada no es una aplicación que funciona.** Después de instalar,
+se abre de verdad y se revisa que llegue a la pantalla y muestre texto. Hay cinco
+comprobaciones y todas tienen que pasar.
+
+**Nada destructivo ocurre sin avisar.** Borrar un perfil, reiniciar el aparato o
+cambiar la pantalla de inicio son decisiones tuyas, y cada una tiene su propia
+pregunta y su propio camino de vuelta.
+
+---
+
+## Si algo sale mal
+
+Cada error conocido tiene su ficha, con el mensaje exacto que produce y la solución
+probada. Están en [`reference/error-catalog.md`](reference/error-catalog.md), y el
+sistema los reconoce en lugar de adivinar.
+
+---
+
+## Para quien quiera entender el interior
+
+El proyecto se organiza en tres piezas:
+
+**Un registro de aplicaciones** en
+[`reference/registry/apps.yaml`](reference/registry/apps.yaml). Es la única fuente de
+verdad: nombre, identificador, licencia, enlaces por tipo de procesador, huella
+digital, versión mínima de Android y categoría de lanzador. Si algo no está ahí, no
+existe para el proyecto.
+
+**Scripts** en `scripts/`, con versión para PowerShell y para Linux/Mac. Hacen desde
+la conexión hasta la verificación de que la app se ve.
+
+**Documentación generada** a partir del registro. No se edita a mano; si el registro
+cambia, los documentos se regeneran solos y hay una comprobación que falla si no
+coinciden.
+
+### Las piezas, una por una
+
+Cada pieza se lee solo cuando hace falta, no todas de golpe:
+
+| Dónde | Para qué | Cuándo se usa |
+|---|---|---|
+| [SKILL.md](SKILL.md) | El recorrido principal, con sus preguntas | Siempre; es el punto de partida |
+| [intake](skills/intake/SKILL.md) | Las preguntas iniciales y el catálogo de apps | Al empezar |
+| [device-preparation](skills/device-preparation/SKILL.md) | Activar la depuración en cada tipo de aparato | El aparato aún no responde |
+| [adb-device-control](skills/adb-device-control/SKILL.md) | Conectar y confirmar que es el aparato correcto | Falta la conexión |
+| [apk-acquisition](skills/apk-acquisition/SKILL.md) | Descargar y verificar el archivo correcto | Antes de instalar |
+| [verified-installs](reference/verified-installs.md) | Ficha de cada app, generada del registro | Para saber de dónde sale cada app |
+| [apk-sources](reference/apk-sources.md) | De dónde se descarga cada cosa | Para resolver un origen dudoso |
+| [app-index](reference/app-index.md) | Todas las apps en una tabla | Consulta rápida |
+| [cloud-client-config](skills/cloud-client-config/SKILL.md) | Configurar cuentas, perfiles y addons | Ajustes que viven en la nube |
+| [nuvio-stremio-procedure](reference/nuvio-stremio-procedure.md) | Cómo se configuraron Nuvio y Stremio | Repetir o depurar esa configuración |
+| [kaptain-collection-procedure](reference/kaptain-collection-procedure.md) | Instalar una colección curada | Poner orden en la pantalla de inicio |
+| [nuvio-badges-procedure](reference/nuvio-badges-procedure.md) | Etiquetas en los resultados | Poner distintivos a las fuentes |
+| [aiostreams-aiometadata](skills/aiostreams-aiometadata/SKILL.md) | El par de servicios de fuentes y catálogo | Montar el sistema de reproducción |
+| [aiostreams-aiometadata-procedure](reference/aiostreams-aiometadata-procedure.md) | Detalle de campos y errores de ese par | Depurar el sistema |
+| [kodi-provisioning](skills/kodi-provisioning/SKILL.md) | Fuentes, addons y dependencias de Kodi | Si quieres Kodi |
+| [variables-file-management](skills/variables-file-management/SKILL.md) | Crear y mantener tus credenciales | Antes de necesitar una clave |
+| [optional-debloat](skills/optional-debloat/SKILL.md) | Reducir anuncios y peso | Opcional, solo si lo pides |
+| [optional-launcher](skills/optional-launcher/SKILL.md) | Cambiar la pantalla de inicio, y volver atrás | Opcional, solo si lo pides |
+
+---
+
+## Estado del proyecto
+
+| | |
+|---|---|
+| Aplicaciones registradas | 22 |
+| Comprobaciones automáticas | 32, sin necesidad de ningún aparato |
+| Enlaces verificados con huella digital | la totalidad |
+| Licencia | MIT |
+
+Las comprobaciones se ejecutan solas en cada cambio. Si una aplicación nueva rompe el
+registro, se detecta antes de publicarlo.
+
+---
+
+## Licencia
+
+El código y los textos de este proyecto son de uso libre bajo licencia MIT, en el
+archivo [`LICENSE`](LICENSE).
+
+Las aplicaciones que instala **no** son parte de este proyecto y tienen sus propias
+licencias, que están anotadas una por una junto a cada aplicación. Este proyecto no
+incluye ningún contenido de terceros, ni claves, ni cuentas: si algo así hace falta,
+lo pones tú en tu propio archivo `VARIABLES.txt`, que nunca se publica.
