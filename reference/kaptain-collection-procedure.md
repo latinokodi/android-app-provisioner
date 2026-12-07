@@ -12,8 +12,18 @@ endpoints y sesión; esto es el caso concreto de una colección importada de ter
 ## 0. Qué es y de dónde sale
 
 Kaptain's Mega Collection **no es un addon**. Es un blob de colecciones de Nuvio:
-18 colecciones, 783 carpetas y 3.637 fuentes, con portadas y logos propios. Se
+22 colecciones, 865 carpetas y 3.890 fuentes, con portadas y logos propios. Se
 instala escribiendo `collections` del perfil, no `addons`.
+
+> **Stremio no lo soporta.** Este mecanismo escribe `collections` de Nuvio; Stremio
+> no tiene ese concepto. Ofrecerlo para un target Stremio, o instalarlo "para ver",
+> es un error: no hay dónde escribirlo.
+>
+> Medido el 2026-12-06 contra la fuente en vivo: el catálogo había crecido de 18
+> colecciones / 783 carpetas / 3.637 fuentes a **22 / 865 / 3.890**, con cuatro
+> colecciones nuevas (Holiday & Seasonal, Cinematographers, Film Composers,
+> Screenwriters). **Cuenta la fuente, no cites esta tabla**: el autor publica
+> `window.__kaptainUpdateNotice` con el `id` de la versión y las carpetas nuevas.
 
 | Dato | Valor |
 |---|---|
@@ -175,7 +185,7 @@ de 1,5 KB y `mobile` estaba vacío — escribir en `tv` no afecta al móvil.
 
 | Comprobación | Cómo | Resultado medido |
 |---|---|---|
-| Colecciones guardadas | `sync_pull_collections` | 18 colecciones, 783 carpetas, 3.637 fuentes |
+| Colecciones guardadas | `sync_pull_collections` | 22 colecciones, 865 carpetas, 3.890 fuentes (2026-12-06) |
 | La primera es la correcta | leer `pinToTop` por colección | solo la primera `true` |
 | Modo correcto | `sync_pull_profile_settings_blob` | `mode=ADVANCED` |
 | GIFs de foco | `focusGifEnabled`/`focusGifUrl` por carpeta | 22/22 en Streaming Services |

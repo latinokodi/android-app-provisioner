@@ -80,6 +80,54 @@ is unusable on a phone.
 > policy are already decided — run the recorded procedures instead of offering
 > this catalogue. The only question to ask is credentials vs fictional accounts.
 
+### Always offer the artwork and collection packs for Nuvio and Stremio
+
+These are two **different mechanisms** and they are not interchangeable. Offer
+**both, every time** the run includes Nuvio or Stremio — they are not optional
+polish, they are what makes the client look and navigate like a finished product.
+Say in one line what each does, and let the user decline.
+
+| Pack | Client | Mechanism | What it changes |
+|---|---|---|---|
+| **Kaptain's Mega Collection** | **Nuvio only** | `sync_push_collections` (rows of the home screen) | 22 collections, 865 folders, 3890 sources |
+| **BetterPosters** | **Nuvio and Stremio** | an addon (manifest URL) | poster artwork, quality/rating tags |
+
+> **Kaptain's does not work on Stremio.** It writes Nuvio's `collections` blob —
+> Stremio has no equivalent concept. Never offer it for a Stremio-only run, and
+> never install it there "to see". Offer it only when the target is Nuvio.
+
+**BetterPosters is public and has a stable manifest.** It is not a vendor secret
+and needs no account, so install it without asking for credentials:
+
+```
+https://btttr.cc/manifest.json
+```
+
+Measured (2026-12): `community.betterposters` v1.0.0, `types: movie,series`,
+**6 catalogs** — `trakt-trending` (Trending Movies/Series), `trakt-popular`
+(Popular Movies/Series) and `bp-search` (BetterPosters). The manifest is 1 KB, so
+it does not hit Stremio's `Max descriptor size reached` limit.
+
+The URL above is the current public build. A user may also bring a **configured**
+manifest from `https://btttr.cc/configure` — a long `btttr.cc/<base64url>/manifest.json`
+token that carries chosen tags, rating source and a wrapped catalog. Both forms are
+valid; a configured one is per-user and **must not** be written into the skill or a
+repo, because the token is the user's configuration. Treat it like a credential.
+
+There is also a community proxy that wraps a catalog to re-decorate its posters
+(`nuvio-better-posters...workers.dev`). It is optional and third-party: offer it
+only if the user wants BetterPosters artwork *on a specific catalog* rather than
+the BetterPosters rows on their own.
+
+For the exact calls, ordering and the traps, see
+[`reference/nuvio-stremio-runbook.md`](../../reference/nuvio-stremio-runbook.md) — the
+executable end-to-end sequence, including both account signups —
+[`reference/nuvio-stremio-procedure.md`](../../reference/nuvio-stremio-procedure.md)
+(BetterPosters ordering) and
+[`reference/kaptain-collection-procedure.md`](../../reference/kaptain-collection-procedure.md)
+(the collection blob).
+
+
 Offer by **category**, then name the concrete app inside it, with its package and
 licence. **Never show a bare category.** "A browser" or "an emulator" is
 ambiguous, and the gap is only discovered after the wrong app is installed.

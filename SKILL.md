@@ -79,6 +79,7 @@ confirm before installing. Nothing here is installed by default.
 | The user wants | Offer | The reasoning that matters |
 |---|---|---|
 | **Watch films/TV with debrid** | Nuvio **or** Stremio + AIOMetadata + AIOStreams | two catalogue clients behind one addon stack; pick by their preference, not ours |
+| **Artwork and home-screen packs** | BetterPosters (**Nuvio + Stremio**), Kaptain's Mega Collection (**Nuvio only**) | different mechanisms: an addon vs the `collections` blob. Offer both on every Nuvio run; offer only BetterPosters for Stremio |
 | **A TV media centre** | Kodi + a repository source | a source alone installs nothing playable - say so |
 | **YouTube without ads or account** | NewPipe, PipePipe, **or** TubeHaus | all three talk to the service directly; they are alternatives, never together |
 | **Music with no account** | SimpMusic (SponsorPlus/RYD/lyrics) **or** Musike (library-first) | SimpMusic has full/foss builds; Musike is the lighter, local-library one |
@@ -147,6 +148,11 @@ these, say what it needs as well:
 
 - **Nuvio / Stremio** → an addon stack (AIOMetadata + AIOStreams). Without it the
   app shows an empty catalogue.
+- **Nuvio / Stremio** → also offer **BetterPosters** (`https://btttr.cc/manifest.json`)
+  for the artwork, and on **Nuvio only** offer **Kaptain's Mega Collection** for the
+  home-screen rows. Both are covered in [`intake`](skills/intake/SKILL.md); neither is
+  optional polish — a bare client looks broken to the user even when streams work.
+  Kaptain's writes `collections`, which Stremio does not have: never offer it there.
 - **Kodi** → a repository source, then the video addons. A source on its own
   installs nothing playable.
 - **TorrServe** → a cache directory and a torrent backend, then a player (VLC).
@@ -683,18 +689,33 @@ contents.** The stack is already decided and recorded; run it.
 | Answer | What you do |
 |---|---|
 | They provide credentials | Put them in `VARIABLES.txt` (never on a command line), then operate the account. |
-| Fictional accounts | `POST /auth/v1/signup` with an `<random>@example.com` address. No email confirmation is required, so it works immediately. For Stremio, the account must be created by the user — its API has no signup endpoint. |
+| Fictional accounts | Both clients **can** be created by API, no email confirmation: Nuvio `POST /auth/v1/signup`, Stremio `POST /api/register`. See the runbook below. |
 | They own an install already signed in | Read the live session from the device (see below) and skip account creation. |
+
+> **Correction, measured 2026-12-06.** An earlier version of this section said
+> "Stremio's API has no signup endpoint". That is **wrong**. `POST
+> https://api.strem.io/api/register` with `{email, password, authKey: null}`
+> returns `result.authKey` (44 chars) and needs no email confirmation — the account
+> is usable immediately. `@mailinator.com` addresses work and are disposable.
+> Do not send the user to a signup screen they do not need.
 
 Then execute, in this order, **without asking whether they want any of it**:
 
 | Step | Source of truth |
 |---|---|
-| Addons: AIOMetadata first, then AIOStreams, then the rest | [`nuvio-stremio-procedure.md`](reference/nuvio-stremio-procedure.md) |
+| **Everything, end to end** (accounts → addons → collections → login → verify) | [`nuvio-stremio-runbook.md`](reference/nuvio-stremio-runbook.md) — start here |
+| Addons: AIOMetadata first, then AIOStreams, **then BetterPosters**, then the rest | [`nuvio-stremio-procedure.md`](reference/nuvio-stremio-procedure.md) |
 | AIOStreams config: 6 sources, Latino→debrid→P2P→rest, cached-only, 20 GB / 10 GB ceilings | [`aiostreams-aiometadata-procedure.md`](reference/aiostreams-aiometadata-procedure.md) |
-| Collections: Kaptain's pack, one `pinToTop`, ADVANCED mode | [`kaptain-collection-procedure.md`](reference/kaptain-collection-procedure.md) |
+| Collections: Kaptain's pack, one `pinToTop`, ADVANCED mode — **Nuvio only** | [`kaptain-collection-procedure.md`](reference/kaptain-collection-procedure.md) |
 | Stream badges: NardBadges + extended LAT | [`nuvio-badges-procedure.md`](reference/nuvio-badges-procedure.md) |
 | Language: **Latino, not Castellano** | `Latino` is `es-MX`; `Spanish` is `es-ES` and must never be preferred |
+
+> **If you are an agent picking this up cold, read
+> [`nuvio-stremio-runbook.md`](reference/nuvio-stremio-runbook.md) and follow it
+> as a script.** It carries the exact PowerShell for both signups, both addon
+> pushes, the collections push, the Stremio UI login, the Nuvio TV-code approval,
+> and the three verification levels. Do not improvise the order or the payloads —
+> every step in it exists because the obvious version fails.
 
 Everything above is a **must**, not a menu. The user should not be asked to choose
 between badge sets, addon lists, or language policies — those decisions are already

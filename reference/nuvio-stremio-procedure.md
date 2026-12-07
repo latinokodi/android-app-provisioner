@@ -164,7 +164,53 @@ Complementos en la UI → un título real que muestre el proveedor nuevo.
 
 ## 2. Nuvio
 
-### 2.1 Documentación y backend
+### 2.0 BetterPosters — pósters, y por qué no es una colección
+
+**No es un addon de catálogo ni una colección: es un addon que cambia el arte.**
+Se instala como cualquier addon (`sync_push_addons` en Nuvio, `addonCollectionSet`
+en Stremio) y no toca ni los streams ni los subtítulos.
+
+| Dato | Valor medido (2026-12) |
+|---|---|
+| Manifest público | `https://btttr.cc/manifest.json` |
+| id / nombre | `community.betterposters` / `BetterPosters` |
+| versión | `1.0.0` |
+| tipos | `movie`, `series` |
+| catálogos | **6**: `trakt-trending` (Movies/Series), `trakt-popular` (Movies/Series), `bp-search` (BetterPosters ×2) |
+| tamaño del manifest | **1 KB** — no roza el límite `Max descriptor size reached` de Stremio |
+
+Es público y no necesita cuenta: **instalarlo no requiere preguntar por credenciales**.
+El configurador (`https://btttr.cc/configure`) genera además un manifest **por
+usuario** con la forma `btttr.cc/<base64url>/manifest.json` (~1,8 KB de token) que
+lleva los tags, la fuente de rating y el catálogo envuelto. Ese token **es la
+configuración del usuario**: no va al repo, se trata como credencial.
+
+**Orden en la lista:** después de AIOMetadata y AIOStreams, antes de los subtítulos.
+En Stremio medido: `AIOMetadata, AIOStreams, Cinemeta, BetterPosters, OpenSubtitles…`.
+
+**Trampa al probar la URL a mano:** no reconstruyas el token "parecido". Un token
+truncado devuelve `404 Cannot GET /<token>`, y un `200` del host raíz (`btttr.cc/`)
+no demuestra nada. Prueba **la URL completa, sin retipear**, y comprueba que el
+`id` sea `community.betterposters` antes de instalarla.
+
+### 2.0 bis. Kaptain's Mega Collection — filas del home, solo Nuvio
+
+**Stremio no tiene concepto de colecciones.** Este blob escribe `collections` del
+perfil de Nuvio; no existe equivalente en Stremio, así que **nunca** se ofrece para
+un target Stremio. En Nuvio sí, siempre, junto a BetterPosters.
+
+Inventario real de la fuente (leído en vivo): **22 colecciones, 865 carpetas, 3890
+fuentes**, ~1,7 MB de JSON útil. Las mayores: Film Collections 255, Actors 159,
+Legendary Directors 84, Networks 80, International Cinema 65.
+
+`sync_push_collections` **reemplaza el blob completo**; `[]` lo borra. Pull → mutar →
+push, sin excepción. En el dispositivo queda como
+`files/datastore/collections.preferences_pb` (medido: **1,22 MB**), y la app lo
+escribe sola al arrancar — no hay que codificar protobuf.
+
+---
+
+## 2.1 Documentación y backend
 
 Documentación oficial: **https://nuvio.tv/docs/server-api**
 
