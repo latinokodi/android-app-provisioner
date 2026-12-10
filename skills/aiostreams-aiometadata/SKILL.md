@@ -46,6 +46,28 @@ picking:
 Self-host when the user needs the Usenet engine, a release blocklist, or Sonarr /
 Radarr integration - those are documented as own-instance features.
 
+#### Read the instance's preset list before choosing it
+
+`GET /api/v1/status` → `data.settings.presets[]` publishes `ID` **and** a `DISABLED`
+block per preset. Instances differ on which presets they allow, and a disabled preset
+fails the whole `POST /api/v1/user` with a human-readable rejection:
+
+```
+USER_INVALID_CONFIG  Addon Torrentio TB is disabled: Private instances only
+```
+
+Measured 2026-12:
+
+| Instance | Version | `torrentio` | Regex filters |
+|---|---|---|---|
+| `aiostreams.elfhosted.com` | 2.39.0 | disabled (private instances only) | denied to untrusted users |
+| `aiostreams.fortheweak.cloud` | 2.38.1 | **enabled** | denied to untrusted users |
+
+Consequence measured on the same title and the same config: ElfHosted returned 6
+Latino releases out of 1493; `fortheweak.cloud` returned **35 of 1790**. Pick the
+instance that actually serves the presets the user needs, and check the response
+before building the config — do not assume a public instance is neutral.
+
 ### Q2. Which language, and is it required or preferred?
 
 Not the same thing, and the difference decides the whole design. See
@@ -454,6 +476,34 @@ A preset's `type` is the `ID` published by `GET /api/v1/status` under
 (e.g. `languageInference: null`). **Confirm every change with a following
 `GET ?raw=true`**, never with the `PUT` body.
 
+#### The filter fields are top-level `UserData`, not a `filters` object
+
+The schema's `FILTER_FIELDS` are keys **of `UserData` itself**. Wrapping them in a
+`"filters": { ... }` object is accepted with `200`/`204` and then **silently
+dropped** — `GET ?raw=true` comes back without them, and the stream list looks
+correct but ranks nothing:
+
+```json
+{ "requiredLanguages": [], "preferredLanguages": ["Latino"],
+  "rankedRegexPatterns": [ { "pattern": "...", "name": "Latino", "score": 1000 } ] }
+```
+
+Sent inside `filters`, `preferredLanguages` was `None` on read-back and the first
+Latino landed at position 167. Sent at top level with `sortCriteria.global[0] =
+{ key: "language", direction: "desc" }`, it landed at **position 1**.
+
+#### Regex filters are gated on public instances
+
+`rankedRegexPatterns` is refused unless the instance grants it:
+
+```
+USER_INVALID_CONFIG  You do not have permission to use regex filters, please remove them from your config
+```
+
+Ask the instance, not the docs. Without regex, rank by `language`:
+`sortCriteria.global = [streamExpressionScore, language, cached, resolution]` with
+`preferredLanguages: ["Latino"]` — measured to put an `Español Latino` remux first.
+
 The manifest is `/stremio/<uuid>/<encryptedPassword>/manifest.json`. Treat it as a
 secret: it grants access to the configuration.
 
@@ -534,6 +584,11 @@ Invoke-WebRequest "$manifestUrlBase/stream/movie/tt0133093.json"
 Then check that **the first results are in the target language**, not merely that
 results exist. Counting is not enough: a list can be full of streams and wrong at
 the top, which is exactly the symptom of a defeated sort or a pinned addon.
+
+Report the **position of the first Latino**, not the count. On `tt33764258` the same
+instance gave 35 Latinos with the first at 43 (counted as "it works" and wrong), and
+then 35 with the first at 1 after moving the filter fields and the sort key. A count
+alone hides the failure.
 
 ---
 

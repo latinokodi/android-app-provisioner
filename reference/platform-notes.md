@@ -155,6 +155,28 @@ WSL2 is a VM with NAT networking. It reaches the LAN fine, but:
 - Never write an app's preferences while its process is alive (see
   [`error-catalog.md`](error-catalog.md) → `E-PREFS-LIVE-WRITE`).
 
+### An emulator's `screencap` can return a blank PNG while the app is fine
+
+Measured on **MEmu / Android 9** (SDK 28, 1920×1080): `adb shell screencap -p` writes
+a 10 KB **pure white** PNG for any app that composes through hardware (Jetpack
+Compose, Gecko, surfaces). `verify.ps1` still reports `renders: yes`, so a screenshot
+that is "saved" proves nothing. Two ways to see the truth:
+
+```powershell
+# 1) the view tree: real text, no pixels involved
+adb shell "uiautomator dump /sdcard/ui.xml; cat /sdcard/ui.xml"
+# (returns "null root node" for Gecko-based apps such as Iceraven)
+
+# 2) a real frame: record 2 s and pull one frame out with ffmpeg
+adb shell "screenrecord --time-limit 2 --size 960x540 /sdcard/s.mp4"
+adb pull /sdcard/s.mp4 .
+ffmpeg -y -i s.mp4 -frames:v 1 s.png
+```
+
+`screenrecord` goes through SurfaceFlinger and captures the actual composition;
+`uiautomator` gives the accessible text. Use both before declaring an app broken or
+a screen blank, and do not pass a white PNG off to the user as evidence.
+
 ## Emulators without root: what you cannot do
 
 Measured on **MuMu Player 12** (Android 12 / SDK 32, spoofed `SM-F946B`, x86_64 with

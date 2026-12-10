@@ -207,7 +207,18 @@ import se cae ahí, el DataStore se vacía sin mensaje.
 
 Paso 8 es el único que prueba algo. La comprobación:
 
+> **En Nuvio Mobile el almacén es distinto.** El cliente TV (`com.nuvio.tv`) usa
+> `files/datastore/stream_badge_settings.preferences_pb`; el móvil
+> (`com.nuvio.app`) escribe `shared_prefs/nuvio_stream_badge_settings.xml`, con las
+> claves terminadas en `_1`. Medido: fichero de 242 KB con `stream_badge_rules`,
+> `stream_badge_placement`, `show_file_size_badges`, `show_addon_logo` y
+> `show_badges_in_player`. Comprueba la ruta del paquete que tengas instalado antes
+> de concluir que no se aplicó:
+
 ```powershell
+# móvil
+adb shell "su -c 'ls -l /data/data/com.nuvio.app/shared_prefs/nuvio_stream_badge_settings.xml'"
+# TV
 adb shell "su -c 'ls -l /data/data/com.nuvio.tv/files/datastore/stream_badge_settings.preferences_pb'"
 ```
 

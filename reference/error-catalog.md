@@ -699,6 +699,26 @@ help - the drop happens after filtering.
 
 ---
 
+### E-AIO-PRESET-DISABLED — creation rejected because the instance forbids a preset
+
+**Signature:**
+```
+USER_INVALID_CONFIG  Addon Torrentio TB is disabled: Private instances only
+```
+
+**Cause:** the preset exists in `GET /api/v1/status` but carries a `DISABLED` block on
+that instance. `aiostreams.elfhosted.com` blocks `torrentio`;
+`aiostreams.fortheweak.cloud` 2.38.1 allows it.
+
+**Remedy:** read `data.settings.presets[].DISABLED` before building the config, then
+drop the disabled preset or move to an instance that serves it. Measured on
+`tt33764258`: 6 Latino releases on the restricted instance vs 35 on the permissive one.
+
+**Verify:** creation returns `uuid` + `encryptedPassword`, and a real title returns
+non-zero streams.
+
+---
+
 ### E-AIO-4K-SIZE — 4K results vanish, lower resolutions survive
 
 **Signature:**
@@ -760,6 +780,40 @@ Note that `Latino` **is** a valid member of `LANGUAGES` (alongside `Dual Audio`,
 To disable a proxy set `enabled: false` and leave `id` untouched.
 
 **Verify:** The write returns success and a subsequent `GET` returns the same values.
+
+---
+
+### E-AIO-FILTERS-KEY — filters saved with 204 but never applied
+
+**Signature:** no error at all. The write returns `200`/`204`, then `GET ?raw=true`
+shows `preferredLanguages`, `requiredLanguages` and `rankedRegexPatterns` **absent**.
+
+**Cause:** those are top-level `UserData` fields (`FILTER_FIELDS`), not members of a
+`filters` object. `{"filters": { ... }}` is accepted and silently stripped.
+
+**Remedy:** put `requiredLanguages`, `preferredLanguages` and `rankedRegexPatterns`
+at the config root, next to `sortCriteria`.
+
+**Verify:** read back and confirm the fields exist; then measure the **position** of
+the first target-language result (167 vs 1 in the measured case).
+
+---
+
+### E-AIO-REGEX-DENIED — regex patterns refused by the instance
+
+**Signature:**
+```
+USER_INVALID_CONFIG  You do not have permission to use regex filters, please remove them from your config
+```
+
+**Cause:** public instances gate `rankedRegexPatterns` to trusted users.
+
+**Remedy:** drop the patterns and rank by language instead:
+`sortCriteria.global = [streamExpressionScore, language, cached, resolution]` with
+`preferredLanguages: ["Latino"]`.
+
+**Verify:** the first result is a Latino release (measured: an `Español Latino` 2160p
+remux at position 1).
 
 ---
 
@@ -1012,6 +1066,23 @@ in logcat. A `204` and a matching pull-back prove nothing.
 
 ---
 
+### E-NUVIO-BADGE-STORE-MOBILE — the badge file is not where the TV procedure says
+
+**Signature:** the documented path is missing, so the install looks failed:
+`ls /data/data/com.nuvio.app/files/datastore/` → `No such file or directory`.
+
+**Cause:** package and store differ. TV (`com.nuvio.tv`) uses
+`files/datastore/stream_badge_settings.preferences_pb`; mobile (`com.nuvio.app`) uses
+`shared_prefs/nuvio_stream_badge_settings.xml` with `_1`-suffixed keys.
+
+**Remedy:** check the installed package and find the real store:
+`grep -rl "gist.githubusercontent" /data/data/<pkg>`.
+
+**Verify:** the file is >200 KB and contains `stream_badge_rules`, `LAT` and
+`cinecalidad`.
+
+---
+
 ### E-NUVIO-BADGE-URL - badges imported from a page URL
 
 **Signature:** The URL imports without error, or the field clears itself, and no
@@ -1026,6 +1097,27 @@ most three sets.
 
 **Verify:** The badge JSON parses, and a stream whose title contains a keyword from
 `filters[].pattern` shows the corresponding label.
+
+---
+
+### E-NUVIO-BLOB-IGNORED — the blob has the value, the device does not
+
+**Signature:** `sync_push_profile_settings_blob` → `204`; `sync_pull_profile_settings_blob`
+returns the value; after `am force-stop` + relaunch the device store is still empty
+(`nuvio_theme_settings.xml` → `<map />`, `debrid_enabled_1=false`).
+
+**Cause:** the client applies a **whitelist** from the blob. Measured as applied:
+`stream_badge_settings`, `experience_settings`, `player_settings.forceresume_1`.
+Ignored: `theme_settings`, `debrid_settings`, the rest of `player_settings`,
+`meta_screen_settings_payload`, `notifications_settings`. Writing those `shared_prefs`
+by hand with root is also overwritten on launch.
+
+**Remedy:** for the ignored domains the setting must be changed **in the app**; report
+it as a manual step instead of marking it configured. There is no per-domain RPC
+either: `sync_push_theme_settings`, `sync_push_debrid_settings`,
+`sync_push_player_settings` and their peers answer `PGRST202`.
+
+**Verify:** read the device DataStore after a relaunch, never the server.
 
 ---
 
@@ -1154,6 +1246,22 @@ repository's `addons.xml`.
 ---
 
 ## Emulators
+
+### E-EMU-SCREENCAP-WHITE — screenshot is pure white, the app is fine
+
+**Signature:** `screencap -p` writes a ~10 KB PNG that is entirely white, while
+`verify.ps1` still reports `renders: yes`.
+
+**Cause:** emulator `screencap` misses hardware-composed layers (Jetpack Compose,
+Gecko, video surfaces). Measured on MEmu / Android 9 at 1920×1080.
+
+**Remedy:** use `uiautomator dump` for real text (returns `null root node` on Gecko
+apps), or record and extract a frame:
+`screenrecord --time-limit 2 --size 960x540` then `ffmpeg -frames:v 1`.
+
+**Verify:** the extracted frame shows the app's UI, or the view tree contains its text.
+
+---
 
 ### E-EMU-SAF-FOLDER — Lemuroid rejects the storage root
 
